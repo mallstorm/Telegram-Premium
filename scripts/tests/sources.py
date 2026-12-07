@@ -9,6 +9,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[2]
 BASE = (Path(sys.argv[1]) if len(sys.argv)>1 else ROOT / "upstream/Telegram") / "TMessagesProj/src/main/java/org/telegram/messenger/telepremium"
 SOURCES = [
+    "TelePremiumDesign.java",
     "aicenter/CenterData.java",
     "aicenter/CenterDocuments.java",
     "aicenter/CenterInputFiles.java",

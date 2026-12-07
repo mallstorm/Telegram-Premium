@@ -43752,6 +43752,13 @@ public class ChatActivity extends BaseFragment implements
         MessageDrawable animatingMessageDrawable;
         MessageDrawable animatingMessageMediaDrawable;
 
+        private Drawable polygonWallpaper;
+
+        private boolean usesPolygonSkin() {
+            return org.telegram.messenger.telepremium.TelePremiumShell.isPolygon()
+                    && parentThemeDelegate == null && chatTheme == null && wallpaper == null;
+        }
+
         ThemeDelegate() {
             isDark = Theme.getActiveTheme().isDark();
             boolean setup = false;
@@ -43763,7 +43770,15 @@ public class ChatActivity extends BaseFragment implements
                     setupChatTheme(chatTheme, wallpaper, false, true);
                 }
             }
-            if (!setup && ThemeEditorView.getInstance() == null) {
+            if (usesPolygonSkin()) {
+                isDark = true;
+                polygonWallpaper = PolygonDesign.chatWallpaper();
+                Theme.createChatResources(ApplicationLoader.applicationContext, false);
+                initDrawables();
+                initPaints();
+                initServiceMessageColors(polygonWallpaper);
+                updateServiceMessageColor(1f);
+            } else if (!setup && ThemeEditorView.getInstance() == null) {
                 Theme.refreshThemeColors(true, true);
             } else {
                 AndroidUtilities.runOnUIThread(() -> NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.didSetNewTheme, false, true, true));
@@ -43777,6 +43792,9 @@ public class ChatActivity extends BaseFragment implements
                 if (index >= 0) {
                     return animatingColors.valueAt(index);
                 }
+            }
+            if (usesPolygonSkin()) {
+                return PolygonDesign.color(key);
             }
             if (chatTheme == null) {
                 return Theme.getColor(key);
@@ -43802,6 +43820,9 @@ public class ChatActivity extends BaseFragment implements
         }
 
         public int getCurrentColor(int key, boolean ignoreAnimation) {
+            if (usesPolygonSkin()) {
+                return ignoreAnimation ? PolygonDesign.color(key) : getColor(key);
+            }
             if (chatTheme == null && backgroundDrawable == null) {
                 return Theme.getColor(key);
             }
@@ -43863,7 +43884,7 @@ public class ChatActivity extends BaseFragment implements
 
         @Override
         public Paint getPaint(String paintKey) {
-            return chatTheme != null || backgroundDrawable != null ? currentPaints.get(paintKey) : null;
+            return usesPolygonSkin() || chatTheme != null || backgroundDrawable != null ? currentPaints.get(paintKey) : null;
         }
 
         public boolean isThemeChangeAvailable(boolean canEdit) {
@@ -43879,12 +43900,16 @@ public class ChatActivity extends BaseFragment implements
 
         @Override
         public Drawable getWallpaperDrawable() {
+            if (usesPolygonSkin()) {
+                if (polygonWallpaper == null) polygonWallpaper = PolygonDesign.chatWallpaper();
+                return polygonWallpaper;
+            }
             return backgroundDrawable != null ? backgroundDrawable : Theme.getCachedWallpaperNonBlocking();
         }
 
         @Override
         public boolean isWallpaperMotion() {
-            return chatTheme != null ? false : Theme.isWallpaperMotion();
+            return !usesPolygonSkin() && chatTheme == null && Theme.isWallpaperMotion();
         }
 
         public void setCurrentTheme(final EmojiThemes chatTheme, TLRPC.WallPaper newWallpaper, boolean animated, Boolean forceDark) {
@@ -44525,8 +44550,8 @@ public class ChatActivity extends BaseFragment implements
             return;
         }
         if (contentView.getBackgroundImage() == null || AndroidUtilities.isTablet()) {
-            final Drawable drawable = Theme.getCachedWallpaper();
-            contentView.setBackgroundImage(drawable, Theme.isWallpaperMotion());
+            final Drawable drawable = themeDelegate.usesPolygonSkin() ? themeDelegate.getWallpaperDrawable() : Theme.getCachedWallpaper();
+            contentView.setBackgroundImage(drawable, themeDelegate.isWallpaperMotion());
         }
     }
 

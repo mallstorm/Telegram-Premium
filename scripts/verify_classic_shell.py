@@ -46,7 +46,7 @@ checks = {
     "Vault and Media remain accessible": 'TelePremiumCloudAccessGate.openCloud' in drawer and 'TelePremiumMediaCenterActivity.class' in drawer,
     "modern Settings includes UI selector": 'TP_ITEM_MODE' in settings and 'new TelePremiumInterfaceModeActivity()' in settings,
     "mode selection goes through the shell core": 'TelePremiumShell.switchTo(' in picker and 'activity::recreate' in shell
-        and 'TelePremiumUiPrefs.setClassicUiEnabled(classic)' in shell,
+        and 'TelePremiumUiPrefs.setDesign(target)' in shell,
     "same theme after classic/modern switch": "TelePremiumThemeController.ensureShellTheme(activity)" in shell,
     "shell preference is written synchronously": '.commit()' in prefs and 'classic_ui_11x_enabled' in prefs,
     "drawer's background is native theme": "Theme.key_chats_menuBackground" in drawer and
@@ -69,7 +69,7 @@ checks = {
     "system bars are driven by Telegram, not by raw window writes": "needCheckSystemBarColors" in theme_controller
         and "setStatusBarColor" not in theme_controller and "setNavigationBarColor" not in theme_controller,
     "classic standalone search preserves native search engine": "classicHome()" in dialogs
-        and "searchItem.setVisibility(classicHome() ? View.VISIBLE : View.GONE)" in dialogs,
+        and "searchItem.setVisibility(classicHome() || isPolygonHome() ? View.VISIBLE : View.GONE)" in dialogs,
     "classic search pill is hidden": "fragmentSearchField.setVisibility(View.GONE)" in dialogs,
     "classic home reserves no search-pill slot (no scroll drift)": "private int searchSlot() {\n        return classicHome() ? 0 : dp(SEARCH_FIELD_HEIGHT);\n    }" in dialogs
         and "value = Math.min(value, -dp(SEARCH_FIELD_HEIGHT))" not in dialogs,

@@ -1287,7 +1287,9 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                         childTop = lp.topMargin;
                 }
 
-                if (child == fragmentSearchField || child == searchTabsAndFiltersLayout || child == dialogStoriesCell) {
+                if (child == polygonCategories) {
+                    childTop = actionBar.getMeasuredHeight() + (hasStories ? dp(DialogStoriesCell.HEIGHT_IN_DP) : 0);
+                } else if (child == fragmentSearchField || child == searchTabsAndFiltersLayout || child == dialogStoriesCell) {
                     childTop = actionBar.getMeasuredHeight();
                     if (child != fragmentSearchField && child != dialogStoriesCell && child != searchTabsAndFiltersLayout) {
                         childTop += searchSlot();
@@ -2835,6 +2837,32 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
 
     private MainTabsActivityController mainTabsActivityController;
     private Runnable classicDrawerAction;
+    private LinearLayout polygonCategories;
+    private int polygonCategory;
+
+    public boolean isPolygonHome() {
+        return org.telegram.messenger.telepremium.TelePremiumShell.isPolygon()
+                && hasMainTabs && !onlySelect && folderId == 0 && communityId == 0
+                && initialDialogsType == DIALOGS_TYPE_DEFAULT;
+    }
+
+    private void selectPolygonCategory(int category) {
+        if (polygonCategory == category || viewPages == null || viewPages[0] == null) return;
+        polygonCategory = category;
+        for (ViewPage page : viewPages) {
+            if (page == null || page.dialogsAdapter == null) continue;
+            page.listView.stopScroll();
+            page.updateList(false);
+        }
+        ViewPage page = viewPages[0];
+        page.listView.post(() -> {
+            if (viewPages == null || viewPages[0] != page || polygonCategory != category) return;
+            int first = page.dialogsType == DIALOGS_TYPE_DEFAULT && hasHiddenArchive()
+                    && page.archivePullViewState == ARCHIVE_ITEM_STATE_HIDDEN ? 1 : 0;
+            page.layoutManager.scrollToPositionWithOffset(first, (int) scrollYOffset);
+            checkListLoad(page);
+        });
+    }
 
     /** 11.x visual contract on top of the Telegram 13.1.1 dialogs controller. */
     private boolean classicHome() {
@@ -3164,6 +3192,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
 
     @Override
     public ActionBar createActionBar(Context context) {
+        if (isPolygonHome()) setResourceProvider(PolygonDesign.PROVIDER);
         ActionBar actionBar = new ActionBar(context, resourceProvider) {
 
             @Override
@@ -3275,6 +3304,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         wasDrawn = false;
         pacmanAnimation = null;
         filterTabsView = null;
+        polygonCategories = null;
         selectedDialogs.clear();
 
         maximumVelocity = ViewConfiguration.get(context).getScaledMaximumFlingVelocity();
@@ -3319,7 +3349,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         if (initialDialogsType == DIALOGS_TYPE_ADD_USERS_TO || isArchive() && getDialogsArray(currentAccount, initialDialogsType, folderId, false).isEmpty()) {
             searchItem.setVisibility(View.GONE);
         }
-        searchItem.setVisibility(classicHome() ? View.VISIBLE : View.GONE);
+        searchItem.setVisibility(classicHome() || isPolygonHome() ? View.VISIBLE : View.GONE);
 
         if (!onlySelect && searchString == null && folderId == 0 && communityId == 0) {
             doneItem = new ActionBarMenuItem(context, null, getThemedColor(Theme.key_actionBarDefaultSelector), getThemedColor(Theme.key_actionBarDefaultIcon), true);
@@ -3586,7 +3616,19 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             } else {
                 statusDrawable = new AnimatedEmojiDrawable.SwapAnimatedEmojiDrawable(null, dp(26));
                 statusDrawable.center = true;
-                if (classicDrawerAction != null && searchString == null) {
+                if (isPolygonHome() && searchString == null) {
+                    Drawable mark = androidx.core.content.ContextCompat.getDrawable(context, R.drawable.polygon_core_mark);
+                    SpannableStringBuilder title = new SpannableStringBuilder("  " + LocaleController.getString(R.string.PolygonCoreName));
+                    if (mark != null) {
+                        mark = mark.mutate();
+                        mark.setBounds(0, 0, dp(30), dp(30));
+                        title.setSpan(new ImageSpan(mark), 0, 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                    }
+                    actionBar.setTitle(title, statusDrawable);
+                    actionBar.setSubtitle(LocaleController.getString(R.string.PolygonHomeSubtitle));
+                    actionBar.setTitleColor(PolygonDesign.PRIMARY);
+                    actionBar.setSubtitleColor(PolygonDesign.SECONDARY);
+                } else if (classicDrawerAction != null && searchString == null) {
                     setClassicDrawerButton(actionBar);
                     actionBar.setTitle(getString(R.string.AppName), statusDrawable);
                 } else {
@@ -3599,7 +3641,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 }
                 updateStatus(UserConfig.getInstance(currentAccount).getCurrentUser(), false);
             }
-            if (folderId == 0) {
+            if (folderId == 0 && !isPolygonHome()) {
                 actionBar.setSupportsHolidayImage(true);
             }
         }
@@ -4098,6 +4140,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
 
         ContentView contentView = new ContentView(context);
         fragmentView = contentView;
+        if (isPolygonHome()) contentView.setBackgroundColor(PolygonDesign.BASE);
 
         viewPositionWatcher = new ViewPositionWatcher(contentView);
         iBlur3FactoryFrostedLiquidGlass.setSourceRootView(viewPositionWatcher, contentView);
@@ -4791,7 +4834,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         }
 
         topBubblesFadeView = new DialogsActivityTopBubblesFadeView(context);
-        topBubblesFadeView.setColor(Theme.getColor(Theme.key_windowBackgroundWhite));
+        topBubblesFadeView.setColor(getThemedColor(Theme.key_windowBackgroundWhite));
         contentView.addView(topBubblesFadeView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 100, Gravity.TOP));
 
         searchViewPagerIndex = contentView.getChildCount();
@@ -5421,6 +5464,10 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         }
         if (fragmentSearchField != null) {
             contentView.addView(fragmentSearchField, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 48, Gravity.TOP, 7, -2, 7, 0));
+            if (isPolygonHome()) {
+                polygonCategories = PolygonDesign.categoryStrip(context, polygonCategory, this::selectPolygonCategory);
+                contentView.addView(polygonCategories, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, SEARCH_FIELD_HEIGHT, Gravity.TOP));
+            }
         }
 
 
@@ -5430,7 +5477,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
 
         if (hasMainTabs) {
             actionBar.getTitlesContainer().setTranslationX(dp(4));
-            actionBar.setTitleColor(getThemedColor(Theme.key_telegram_color_dialogsLogo));
+            actionBar.setTitleColor(getThemedColor(isPolygonHome() ? Theme.key_actionBarDefaultTitle : Theme.key_telegram_color_dialogsLogo));
         }
 
         if (folderId != 0 || communityId != 0) {
@@ -6672,6 +6719,14 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         }
         float searchOffset = dp(4) * searchVisibility;
 
+
+        if (polygonCategories != null) {
+            boolean visible = !searchIsShowed && !searching && progressToActionMode < .01f
+                    && !animatorActionModeVisible.getValue() && getRightSlidingProgress() < .01f
+                    && (filterTabsView == null || !filterTabsView.isEditing());
+            polygonCategories.setTranslationY(scrollYOffset + storiesOverscroll);
+            polygonCategories.setVisibility(visible ? View.VISIBLE : View.GONE);
+        }
 
         float filtersTabHeight = 0;
         float filtersTabVisibility = 0;
@@ -7920,7 +7975,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             }
         }
         if (visibleItemCount > 0 && lastVisibleItem >= getDialogsArray(currentAccount, viewPage.dialogsType, folderId, dialogsListFrozen).size() - 10 ||
-                visibleItemCount == 0 && (viewPage.dialogsType == 7 || viewPage.dialogsType == 8) && !getMessagesController().isDialogsEndReached(folderId)) {
+                visibleItemCount == 0 && (viewPage.dialogsType == 7 || viewPage.dialogsType == 8) && !getMessagesController().isDialogsEndReached(folderId) ||
+                lastVisibleItem == RecyclerView.NO_POSITION && isPolygonHome() && polygonCategory != 0) {
             loadFromCache = !getMessagesController().isDialogsEndReached(folderId);
             if (loadFromCache || !getMessagesController().isServerDialogsEndReached(folderId)) {
                 load = true;
@@ -11089,6 +11145,32 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
 
     @NonNull
     public ArrayList<TLRPC.Dialog> getDialogsArray(int currentAccount, int dialogsType, int folderId, boolean frozen) {
+        ArrayList<TLRPC.Dialog> dialogs = getUnfilteredPolygonDialogs(currentAccount, dialogsType, folderId, frozen);
+        if (!isPolygonHome() || polygonCategory == 0 || folderId != 0
+                || (dialogsType != DIALOGS_TYPE_DEFAULT && dialogsType != DIALOGS_TYPE_FOLDER1 && dialogsType != DIALOGS_TYPE_FOLDER2)) {
+            return dialogs;
+        }
+        MessagesController controller = AccountInstance.getInstance(currentAccount).getMessagesController();
+        ArrayList<TLRPC.Dialog> filtered = new ArrayList<>();
+        for (TLRPC.Dialog dialog : dialogs) {
+            // Keep the native archive row and therefore the native recycler/archive offset contract.
+            if (dialog instanceof TLRPC.TL_dialogFolder) {
+                filtered.add(dialog);
+            } else if (polygonCategory == 1) {
+                if (DialogObject.isUserDialog(dialog.id) || DialogObject.isEncryptedDialog(dialog.id)) {
+                    filtered.add(dialog);
+                }
+            } else if (DialogObject.isChatDialog(dialog.id)) {
+                TLRPC.Chat chat = controller.getChat(-dialog.id);
+                if (chat != null && (ChatObject.isChannelAndNotMegaGroup(chat) == (polygonCategory == 3))) {
+                    filtered.add(dialog);
+                }
+            }
+        }
+        return filtered;
+    }
+
+    private ArrayList<TLRPC.Dialog> getUnfilteredPolygonDialogs(int currentAccount, int dialogsType, int folderId, boolean frozen) {
         if (frozen && frozenDialogsList != null) {
             return TelePremiumServicePeerRegistry.filterDialogs(currentAccount, frozenDialogsList);
         }
@@ -13993,6 +14075,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         } else if (id == ANIMATOR_ID_ACTION_MODE_VISIBLE) {
             checkUi_menuItems();
             checkUi_searchFieldVisibility();
+            if (isPolygonHome()) updateContextViewPosition();
         } else if (id == ANIMATOR_ID_FORWARD_BUTTON_VISIBLE) {
             checkUi_forwardCommentFieldVisible();
         } else if (id == ANIMATOR_ID_FILTER_TABS_VISIBLE) {
@@ -14160,9 +14243,9 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         if (fragmentSearchField == null) {
             return;
         }
-        if (classicHome() && !searchIsShowed && !searching) {
-            // 11.x has no permanent Telegram 13 search pill above the chat list.
-            // The action-bar magnifier still opens the full native search screen.
+        if ((classicHome() || isPolygonHome()) && !searchIsShowed && !searching) {
+            // Classic hides the pill; Polygon uses its slot for categories.
+            // Both retain access to native search through the action-bar magnifier.
             fragmentSearchField.setAlpha(0f);
             fragmentSearchField.setVisibility(View.GONE);
             animatorSearchButtonVisible.setValue(true, false);

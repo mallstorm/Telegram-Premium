@@ -102,6 +102,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
     private static final int INDEX_CLOUD = 2;
     private static final int INDEX_MEDIA = 3;
     private static final int INDEX_PROFILE = 4;
+    private static final int INDEX_CALLS = 5;
 
     private static int indexToPosition(int index) {
         return index == INDEX_PROFILE ? POSITION_PROFILE : index <= INDEX_CONTACTS ? index : -1;
@@ -364,19 +365,27 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         super.createView(context);
         tabletLayout = false;
 
-        tabsView = new MainTabsLayout(context, resourceProvider);
+        final boolean polygon = org.telegram.messenger.telepremium.TelePremiumShell.isPolygon();
+        final Theme.ResourcesProvider tabProvider = polygon ? PolygonDesign.PROVIDER : resourceProvider;
+        tabsView = new MainTabsLayout(context, tabProvider);
         tabsView.setClipChildren(false);
         tabsView.setPadding(dp(DialogsActivity.MAIN_TABS_MARGIN + 4), dp(DialogsActivity.MAIN_TABS_MARGIN + 4), dp(DialogsActivity.MAIN_TABS_MARGIN + 4), dp(DialogsActivity.MAIN_TABS_MARGIN + 4));
         tabsView.setMaxWidth(dp(392 + DialogsActivity.MAIN_TABS_MARGIN * 2));
 
-        tabs = new GlassTabView[5];
-        tabs[INDEX_CHATS] = GlassTabView.createMainTab(context, resourceProvider, GlassTabView.TabAnimation.CHATS, R.string.MainTabsChats);
-        tabs[INDEX_CONTACTS] = GlassTabView.createMainTab(context, resourceProvider, GlassTabView.TabAnimation.CONTACTS, R.string.MainTabsContacts);
-        tabs[INDEX_CLOUD] = GlassTabView.createMainTab(context, resourceProvider, GlassTabView.TabAnimation.CLOUD, R.string.TP_L10N_069);
-        tabs[INDEX_MEDIA] = GlassTabView.createMainTab(context, resourceProvider, GlassTabView.TabAnimation.MEDIA, R.string.TP_L10N_304);
+        tabs = new GlassTabView[polygon ? 6 : 5];
+        tabs[INDEX_CHATS] = GlassTabView.createMainTab(context, tabProvider, GlassTabView.TabAnimation.CHATS, R.string.MainTabsChats);
+        tabs[INDEX_CONTACTS] = GlassTabView.createMainTab(context, tabProvider, GlassTabView.TabAnimation.CONTACTS, R.string.MainTabsContacts);
+        tabs[INDEX_CLOUD] = GlassTabView.createMainTab(context, tabProvider, GlassTabView.TabAnimation.CLOUD, R.string.TP_L10N_069);
+        tabs[INDEX_MEDIA] = GlassTabView.createMainTab(context, tabProvider, GlassTabView.TabAnimation.MEDIA, R.string.TP_L10N_304);
         tabs[INDEX_CLOUD].setText(org.telegram.messenger.telepremium.TPStrings.get("TP_L10N_069", R.string.TP_L10N_069));
         tabs[INDEX_MEDIA].setText(org.telegram.messenger.telepremium.TPStrings.isRussian() ? "Медиа" : "Media");
-        tabs[INDEX_PROFILE] = GlassTabView.createAvatar(context, resourceProvider, currentAccount, R.string.MainTabsProfile);
+        tabs[INDEX_PROFILE] = polygon
+                ? GlassTabView.createMainTab(context, tabProvider, GlassTabView.TabAnimation.SETTINGS, R.string.Settings)
+                : GlassTabView.createAvatar(context, tabProvider, currentAccount, R.string.MainTabsProfile);
+        if (polygon) {
+            tabs[INDEX_CALLS] = GlassTabView.createMainTab(context, tabProvider, GlassTabView.TabAnimation.CALLS, R.string.MainTabsCalls);
+            tabs[INDEX_CALLS].setOnLongClickListener(this::openCallsSelector);
+        }
         tabs[INDEX_CHATS].setOnLongClickListener(this::openFoldersSelector);
         tabs[INDEX_CONTACTS].setOnLongClickListener(this::openContactsSelector);
 
@@ -386,6 +395,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         tabsView.addTabToIgnoreClick(tabs[INDEX_CONTACTS]);
         tabsView.addTabToIgnoreClick(tabs[INDEX_PROFILE]);
         tabsView.addTabToIgnoreClick(tabs[INDEX_MEDIA]);
+        if (polygon) tabsView.addTabToIgnoreClick(tabs[INDEX_CALLS]);
 
         for (int index = 0; index < tabs.length; index++) {
             final GlassTabView view = tabs[index];
@@ -399,6 +409,12 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
 
                 // These entries open full screens, as before the five-item menu.
                 if (item == INDEX_CLOUD) { presentFragment(new TelePremiumCloudActivity(currentAccount)); return; }
+                if (item == INDEX_CALLS) {
+                    Bundle args = new Bundle();
+                    args.putBoolean("needFinishFragment", false);
+                    presentFragment(new CallLogActivity(args));
+                    return;
+                }
                 if (item == INDEX_MEDIA) {
                     if (getParentActivity() != null) getParentActivity().startActivity(new android.content.Intent(getParentActivity(), TelePremiumMediaCenterActivity.class));
                     return;
@@ -434,7 +450,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         tabsViewBackground = iBlur3FactoryGlass.create(tabsView, BlurredBackgroundProviderImpl.mainTabs(resourceProvider));
         tabsViewBackground.setRadius(dp(DialogsActivity.MAIN_TABS_HEIGHT / 2f));
         tabsViewBackground.setPadding(dp(DialogsActivity.MAIN_TABS_MARGIN - 0.334f));
-        tabsView.setBackground(tabsViewBackground);
+        tabsView.setBackground(polygon ? PolygonDesign.panel(PolygonDesign.SURFACE, 22, PolygonDesign.LINE) : tabsViewBackground);
 
         BlurredBackgroundDrawableViewFactory iBlur3FactoryFade = new BlurredBackgroundDrawableViewFactory(iBlur3SourceColor);
         iBlur3FactoryFade.setSourceRootView(viewPositionWatcher, contentView);
@@ -448,6 +464,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
 
         tabsViewWrapper = new FrameLayout(context);
         tabsViewWrapper.setOnClickListener(v -> {});
+        if (polygon) tabsViewWrapper.setPadding(dp(6), 0, dp(6), 0);
         tabsViewWrapper.addView(tabsView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, DialogsActivity.MAIN_TABS_HEIGHT_WITH_MARGINS, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL));
         tabsViewWrapper.setClipToPadding(false);
         contentView.addView(tabsViewWrapper, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.BOTTOM));
@@ -501,6 +518,15 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
             args.putBoolean("needFinishFragment", false);
             presentFragment(new CallLogActivity(args));
         });
+        if (org.telegram.messenger.telepremium.TelePremiumShell.isPolygon()) {
+            boolean shown = getUserConfig().showCallsTab;
+            o.add(shown ? R.drawable.msg_archive_hide : R.drawable.menu_add_tab_24,
+                    getString(shown ? R.string.HideCallTab : R.string.GroupCallShowInMainTabs), () -> {
+                getUserConfig().setShowCallsTab(!shown);
+                checkUi_callTabVisible(!shown, true);
+                NotificationCenter.getInstance(currentAccount).postNotificationName(NotificationCenter.callTabsVisibleToggled);
+            });
+        }
         o.setBlur(true);
         o.translate(0, -dp(4));
         o.setGravity(Gravity.LEFT);
@@ -1080,7 +1106,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         } else if (id == NotificationCenter.callTabsVisibleToggled) {
             checkUi_callTabVisible(false, false);
         } else if (id == NotificationCenter.mainUserInfoChanged) {
-            if (tabs != null && tabs[INDEX_PROFILE] != null) {
+            if (tabs != null && tabs[INDEX_PROFILE] != null && tabs.length <= INDEX_CALLS) {
                 tabs[INDEX_PROFILE].updateUserAvatar(currentAccount);
             }
         } else if (id == NotificationCenter.contactsPermissionBadgeCheck) {
@@ -1172,6 +1198,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         if (tabsView != null) {
             tabsView.setViewVisible(tabs[INDEX_CLOUD], true, animated);
             tabsView.setViewVisible(tabs[INDEX_MEDIA], true, animated);
+            if (tabs.length > INDEX_CALLS) tabsView.setViewVisible(tabs[INDEX_CALLS], callTabsVisible, animated);
         }
     }
 
