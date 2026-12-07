@@ -1582,12 +1582,12 @@
     {
       "path": "TMessagesProj/src/main/res/drawable/polygon_core_adaptive_mark.xml",
       "base_sha256": null,
-      "sha256": "00fad72aaa44b47deb62e3e2b1a43b2ac4869ef92dba21785b311f569700022a"
+      "sha256": "4fd25b10001694ea296741935d6887a8b73fd4d9982d76ca471c5e02fd761c3d"
     },
     {
       "path": "TMessagesProj/src/main/res/drawable/polygon_core_mark.xml",
       "base_sha256": null,
-      "sha256": "7a12ec10eae4dc00b7e5944bdd23c3dc8c77ce3f8afa2ad9bf7ede5b5de0bba7"
+      "sha256": "1f74cb4a02a324ca14819b56f8d6ae016c3de134f277a9895aee2df918287811"
     },
     {
       "path": "TMessagesProj/src/main/res/drawable/tp_aic_accounts.xml",
@@ -2133,6 +2133,11 @@
       "path": "TMessagesProj/src/main/res/drawable/tp_theme_warm_beige.xml",
       "base_sha256": null,
       "sha256": "3d08ad2e8da2bf7d106285c0ba7c558df0eeedc4fca8d0ddee2115cb0bb4623c"
+    },
+    {
+      "path": "TMessagesProj/src/main/res/drawable-nodpi/polygon_core_pool.webp",
+      "base_sha256": null,
+      "sha256": "c43fe21787b7b6f0ff8c8536be468cbcf7eb1640a4ebef4bf1eec26922b3a24f"
     },
     {
       "path": "TMessagesProj/src/main/res/layout/tp_media_notification_big.xml",
