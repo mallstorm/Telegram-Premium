@@ -698,4 +698,7 @@
     <string name="TP_ShellPolygonShort">Polygon</string>
     <string name="TP_ShellPolygonInfo">Polygon Core layout. Your accounts, chats and Cloud stay the same.</string>
     <string name="TP_ShellSaveError">Could not save your design. Try again.</string>
+    <string name="TP_PolygonPeople">People</string>
+    <string name="TP_PolygonFilter">Chat filter</string>
+    <string name="TP_PolygonHomeSubtitle">Messages</string>
 </resources>

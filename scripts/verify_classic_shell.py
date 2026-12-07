@@ -71,7 +71,7 @@ checks = {
     "classic standalone search preserves native search engine": "classicHome()" in dialogs
         and "searchItem.setVisibility(classicHome() || isPolygonHome() ? View.VISIBLE : View.GONE)" in dialogs,
     "classic search pill is hidden": "fragmentSearchField.setVisibility(View.GONE)" in dialogs,
-    "classic home reserves no search-pill slot (no scroll drift)": "private int searchSlot() {\n        return classicHome() ? 0 : dp(SEARCH_FIELD_HEIGHT);\n    }" in dialogs
+    "classic home reserves no search-pill slot (no scroll drift)": "private int searchSlot() {\n        return classicHome() || isPolygonHome() ? 0 : dp(SEARCH_FIELD_HEIGHT);\n    }" in dialogs
         and "value = Math.min(value, -dp(SEARCH_FIELD_HEIGHT))" not in dialogs,
     "classic story strip omitted from reference home": "dialogStoriesCell.setVisibility(View.GONE)" in dialogs
         and "hasStories = false;" in dialogs,

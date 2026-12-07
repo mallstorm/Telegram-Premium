@@ -450,7 +450,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         tabsViewBackground = iBlur3FactoryGlass.create(tabsView, BlurredBackgroundProviderImpl.mainTabs(resourceProvider));
         tabsViewBackground.setRadius(dp(DialogsActivity.MAIN_TABS_HEIGHT / 2f));
         tabsViewBackground.setPadding(dp(DialogsActivity.MAIN_TABS_MARGIN - 0.334f));
-        tabsView.setBackground(polygon ? PolygonDesign.panel(PolygonDesign.SURFACE, 22, PolygonDesign.LINE) : tabsViewBackground);
+        tabsView.setBackground(polygon ? PolygonDesign.gloss(0xff263440, 0xff131b23, 10) : tabsViewBackground);
 
         BlurredBackgroundDrawableViewFactory iBlur3FactoryFade = new BlurredBackgroundDrawableViewFactory(iBlur3SourceColor);
         iBlur3FactoryFade.setSourceRootView(viewPositionWatcher, contentView);
@@ -464,7 +464,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
 
         tabsViewWrapper = new FrameLayout(context);
         tabsViewWrapper.setOnClickListener(v -> {});
-        if (polygon) tabsViewWrapper.setPadding(dp(6), 0, dp(6), 0);
+        if (polygon) tabsViewWrapper.setBackgroundColor(PolygonDesign.BASE);
         tabsViewWrapper.addView(tabsView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, DialogsActivity.MAIN_TABS_HEIGHT_WITH_MARGINS, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL));
         tabsViewWrapper.setClipToPadding(false);
         contentView.addView(tabsViewWrapper, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.BOTTOM));
@@ -936,6 +936,10 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
             return dialogsActivity;
         } else if (position == POSITION_PROFILE) {
             Bundle args = new Bundle();
+            if (org.telegram.messenger.telepremium.TelePremiumShell.isPolygon()) {
+                args.putBoolean("hasMainTabs", true);
+                return new SettingsActivity(args);
+            }
             args.putLong("user_id", UserConfig.getInstance(currentAccount).getClientUserId());
             args.putBoolean("my_profile", true);
             // args.putBoolean("expandPhoto", true);
@@ -1053,7 +1057,8 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
             }
         }
 
-        tabsViewWrapper.setPadding(systemInsets.left, 0, systemInsets.right, navigationBarHeight);
+        final int polygonSide = org.telegram.messenger.telepremium.TelePremiumShell.isPolygon() ? dp(7) : 0;
+        tabsViewWrapper.setPadding(systemInsets.left + polygonSide, 0, systemInsets.right + polygonSide, navigationBarHeight);
         if (classicDrawer != null) {
             classicDrawer.setSystemInsets(systemInsets.left, systemInsets.right, navigationBarHeight);
             classicDrawer.setStatusBarPadding(systemInsets.top);
@@ -1157,7 +1162,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
     }
 
     private void checkUi_fadeView() {
-        if (TelePremiumUiPrefs.classicUiEnabled()) {
+        if (TelePremiumUiPrefs.classicUiEnabled() || org.telegram.messenger.telepremium.TelePremiumShell.isPolygon()) {
             if (fadeView != null) fadeView.setVisibility(View.GONE);
             return;
         }

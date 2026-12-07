@@ -389,6 +389,7 @@ public abstract class BaseFragment {
 
     public void setParentLayout(INavigationLayout layout) {
         if (parentLayout != layout) {
+            if (layout != null) org.telegram.ui.PolygonDesign.installFor(this);
             parentLayout = layout;
             inBubbleMode = parentLayout != null && parentLayout.isInBubbleMode();
             if (fragmentView != null) {

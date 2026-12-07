@@ -1287,9 +1287,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                         childTop = lp.topMargin;
                 }
 
-                if (child == polygonCategories) {
-                    childTop = actionBar.getMeasuredHeight() + (hasStories ? dp(DialogStoriesCell.HEIGHT_IN_DP) : 0);
-                } else if (child == fragmentSearchField || child == searchTabsAndFiltersLayout || child == dialogStoriesCell) {
+                if (child == fragmentSearchField || child == searchTabsAndFiltersLayout || child == dialogStoriesCell) {
                     childTop = actionBar.getMeasuredHeight();
                     if (child != fragmentSearchField && child != dialogStoriesCell && child != searchTabsAndFiltersLayout) {
                         childTop += searchSlot();
@@ -2837,7 +2835,10 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
 
     private MainTabsActivityController mainTabsActivityController;
     private Runnable classicDrawerAction;
-    private LinearLayout polygonCategories;
+    private ActionBarMenuItem polygonFilterItem;
+    private final ActionBarMenuSubItem[] polygonCategoryItems = new ActionBarMenuSubItem[4];
+    private static final int POLYGON_FILTER = 24200;
+    private static final int POLYGON_CATEGORY_FIRST = 24201;
     private int polygonCategory;
 
     public boolean isPolygonHome() {
@@ -2846,9 +2847,21 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 && initialDialogsType == DIALOGS_TYPE_DEFAULT;
     }
 
+    private void updatePolygonFilter() {
+        if (polygonFilterItem == null) return;
+        polygonFilterItem.setContentDescription(org.telegram.messenger.telepremium.TPStrings.get("TP_PolygonFilter", R.string.TP_PolygonFilter)
+                + ": " + PolygonDesign.categoryLabel(polygonCategory));
+        for (int c = 0; c < polygonCategoryItems.length; c++) {
+            if (polygonCategoryItems[c] != null) {
+                polygonCategoryItems[c].setText((c == polygonCategory ? "✓  " : "") + PolygonDesign.categoryLabel(c));
+            }
+        }
+    }
+
     private void selectPolygonCategory(int category) {
         if (polygonCategory == category || viewPages == null || viewPages[0] == null) return;
         polygonCategory = category;
+        updatePolygonFilter();
         for (ViewPage page : viewPages) {
             if (page == null || page.dialogsAdapter == null) continue;
             page.listView.stopScroll();
@@ -2876,7 +2889,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
      * and the floating button in one coordinate system, so the screen cannot drift when the list reloads.
      */
     private int searchSlot() {
-        return classicHome() ? 0 : dp(SEARCH_FIELD_HEIGHT);
+        return classicHome() || isPolygonHome() ? 0 : dp(SEARCH_FIELD_HEIGHT);
     }
 
     public void setMainTabsActivityController(MainTabsActivityController controller) {
@@ -3304,7 +3317,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         wasDrawn = false;
         pacmanAnimation = null;
         filterTabsView = null;
-        polygonCategories = null;
+        polygonFilterItem = null;
+        java.util.Arrays.fill(polygonCategoryItems, null);
         selectedDialogs.clear();
 
         maximumVelocity = ViewConfiguration.get(context).getScaledMaximumFlingVelocity();
@@ -3350,6 +3364,14 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             searchItem.setVisibility(View.GONE);
         }
         searchItem.setVisibility(classicHome() || isPolygonHome() ? View.VISIBLE : View.GONE);
+        if (isPolygonHome()) {
+            polygonFilterItem = menu.addItem(POLYGON_FILTER, R.drawable.tp_aic_filter);
+            int[] icons = { R.drawable.msg_message, R.drawable.msg_contact, R.drawable.msg_groups, R.drawable.msg_channel };
+            for (int c = 0; c < polygonCategoryItems.length; c++) {
+                polygonCategoryItems[c] = polygonFilterItem.addSubItem(POLYGON_CATEGORY_FIRST + c, icons[c], PolygonDesign.categoryLabel(c));
+            }
+            updatePolygonFilter();
+        }
 
         if (!onlySelect && searchString == null && folderId == 0 && communityId == 0) {
             doneItem = new ActionBarMenuItem(context, null, getThemedColor(Theme.key_actionBarDefaultSelector), getThemedColor(Theme.key_actionBarDefaultIcon), true);
@@ -3618,14 +3640,14 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 statusDrawable.center = true;
                 if (isPolygonHome() && searchString == null) {
                     Drawable mark = androidx.core.content.ContextCompat.getDrawable(context, R.drawable.polygon_core_mark);
-                    SpannableStringBuilder title = new SpannableStringBuilder("  " + LocaleController.getString(R.string.PolygonCoreName));
+                    SpannableStringBuilder title = new SpannableStringBuilder("  " + PolygonDesign.BRAND);
                     if (mark != null) {
                         mark = mark.mutate();
                         mark.setBounds(0, 0, dp(30), dp(30));
                         title.setSpan(new ImageSpan(mark), 0, 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
                     }
                     actionBar.setTitle(title, statusDrawable);
-                    actionBar.setSubtitle(LocaleController.getString(R.string.PolygonHomeSubtitle));
+                    actionBar.setSubtitle(org.telegram.messenger.telepremium.TPStrings.get("TP_PolygonHomeSubtitle", R.string.TP_PolygonHomeSubtitle));
                     actionBar.setTitleColor(PolygonDesign.PRIMARY);
                     actionBar.setSubtitleColor(PolygonDesign.SECONDARY);
                 } else if (classicDrawerAction != null && searchString == null) {
@@ -3985,6 +4007,10 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         actionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick() {
             @Override
             public void onItemClick(int id) {
+                if (isPolygonHome() && id >= POLYGON_CATEGORY_FIRST && id < POLYGON_CATEGORY_FIRST + 4) {
+                    selectPolygonCategory(id - POLYGON_CATEGORY_FIRST);
+                    return;
+                }
                 if ((id == SearchViewPager.forwardItemId || id == SearchViewPager.gotoItemId || id == SearchViewPager.deleteItemId || id == SearchViewPager.speedItemId) && searchViewPager != null) {
                     searchViewPager.onActionBarItemClick(id);
                     return;
@@ -5464,10 +5490,6 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         }
         if (fragmentSearchField != null) {
             contentView.addView(fragmentSearchField, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 48, Gravity.TOP, 7, -2, 7, 0));
-            if (isPolygonHome()) {
-                polygonCategories = PolygonDesign.categoryStrip(context, polygonCategory, this::selectPolygonCategory);
-                contentView.addView(polygonCategories, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, SEARCH_FIELD_HEIGHT, Gravity.TOP));
-            }
         }
 
 
@@ -6720,12 +6742,11 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         float searchOffset = dp(4) * searchVisibility;
 
 
-        if (polygonCategories != null) {
+        if (polygonFilterItem != null) {
             boolean visible = !searchIsShowed && !searching && progressToActionMode < .01f
                     && !animatorActionModeVisible.getValue() && getRightSlidingProgress() < .01f
                     && (filterTabsView == null || !filterTabsView.isEditing());
-            polygonCategories.setTranslationY(scrollYOffset + storiesOverscroll);
-            polygonCategories.setVisibility(visible ? View.VISIBLE : View.GONE);
+            polygonFilterItem.setVisibility(visible ? View.VISIBLE : View.GONE);
         }
 
         float filtersTabHeight = 0;
@@ -12321,7 +12342,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 topPanelLayout.updateColors();
             }
             if (topBubblesFadeView != null) {
-                topBubblesFadeView.setColor(Theme.getColor(Theme.key_windowBackgroundWhite));
+                topBubblesFadeView.setColor(getThemedColor(Theme.key_windowBackgroundWhite));
             }
             if (fragmentContextView != null) {
                 fragmentContextView.updateColors();
@@ -14244,7 +14265,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             return;
         }
         if ((classicHome() || isPolygonHome()) && !searchIsShowed && !searching) {
-            // Classic hides the pill; Polygon uses its slot for categories.
+            // Both use the native action-bar magnifier; Polygon filters are in the header menu.
             // Both retain access to native search through the action-bar magnifier.
             fragmentSearchField.setAlpha(0f);
             fragmentSearchField.setVisibility(View.GONE);

@@ -983,5 +983,8 @@
   "TP_ShellPolygon": "Polygon Design",
   "TP_ShellPolygonShort": "Polygon",
   "TP_ShellPolygonInfo": "Интерфейс Polygon Core. Аккаунты, чаты и Облако остаются прежними.",
-  "TP_ShellSaveError": "Не удалось сохранить дизайн. Попробуйте ещё раз."
+  "TP_ShellSaveError": "Не удалось сохранить дизайн. Попробуйте ещё раз.",
+  "TP_PolygonPeople": "Люди",
+  "TP_PolygonFilter": "Фильтр чатов",
+  "TP_PolygonHomeSubtitle": "Сообщения"
 }

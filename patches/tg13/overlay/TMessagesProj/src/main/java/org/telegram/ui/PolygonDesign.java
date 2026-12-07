@@ -2,17 +2,11 @@ package org.telegram.ui;
 
 import static org.telegram.messenger.AndroidUtilities.dp;
 
-import android.content.Context;
-import android.content.res.ColorStateList;
-import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
-import android.graphics.drawable.RippleDrawable;
-import android.text.TextUtils;
 import android.util.SparseIntArray;
-import android.view.Gravity;
-import android.widget.ImageView;
-import android.widget.LinearLayout;
-import android.widget.TextView;
+import org.telegram.messenger.telepremium.TPStrings;
+import org.telegram.messenger.telepremium.TelePremiumShell;
+import org.telegram.ui.ActionBar.BaseFragment;
 
 import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.R;
@@ -20,13 +14,55 @@ import org.telegram.ui.ActionBar.Theme;
 
 /** Screen-scoped Polygon tokens. Never installs a global Telegram theme or changes Cloud. */
 public final class PolygonDesign {
-    static final int BASE = 0xff0e101c;
-    static final int SURFACE = 0xff181a2d;
-    static final int LINE = 0xff303453;
-    static final int PRIMARY = 0xfff5f2ff;
-    static final int SECONDARY = 0xffbab8d8;
-    static final int ACCENT = 0xffab8cff;
-    static final int PINNED = 0xff25234a;
+    static final int BASE = 0xff10151b;
+    static final int SURFACE = 0xff1b242e;
+    static final int LINE = 0xff3c4c5b;
+    static final int PRIMARY = 0xfff2f5fa;
+    static final int SECONDARY = 0xffbac6d2;
+    static final int ACCENT = 0xff9fe2d0;
+    static final int PINNED = 0xff243441;
+    static final int BUTTON = 0xff2b665d;
+    static final int BUTTON_PRESSED = 0xff34746b;
+    static final int BADGE = 0xff38675e;
+
+    public static final String BRAND = "Polygon Core";
+    public static final int MEDIA_BASE = BASE, MEDIA_SURFACE = SURFACE, MEDIA_LINE = LINE,
+            MEDIA_ACCENT = ACCENT, MEDIA_PRIMARY = PRIMARY, MEDIA_SECONDARY = SECONDARY;
+    public static final int STORY_CONTROL = 0xb3212d36;
+    public static final int STORY_TOUCH = 0x55ffffff;
+
+    /** No app-wide Theme mutation. Explicit per-chat providers and Cloud-owned pages stay untouched. */
+    public static void installFor(BaseFragment fragment) {
+        if (!TelePremiumShell.isPolygon() || fragment.getResourceProvider() != null) return;
+        if (fragment instanceof DialogsActivity || fragment instanceof MainTabsActivity
+                || fragment instanceof SettingsActivity || fragment instanceof ContactsActivity
+                || fragment instanceof CallLogActivity || fragment instanceof TopicsFragment
+                || fragment instanceof ProfileActivity || fragment instanceof GroupCreateActivity
+                || fragment instanceof ChatUsersActivity || fragment instanceof ChatEditActivity
+                || fragment instanceof UserInfoActivity || fragment instanceof PrivacySettingsActivity
+                || fragment instanceof NotificationsSettingsActivity || fragment instanceof DataSettingsActivity
+                || fragment instanceof FiltersSetupActivity || fragment instanceof SessionsActivity
+                || fragment instanceof LanguageSelectActivity || fragment instanceof TelePremiumInterfaceModeActivity
+                || fragment instanceof TelePremiumCenterActivity || fragment instanceof TelePremiumAppearanceActivity
+                || fragment instanceof TelePremiumAccountCenterActivity || fragment instanceof TelePremiumDownloadsActivity
+                || fragment instanceof TelePremiumNetworkCenterActivity || fragment instanceof TelePremiumNetworkProfileActivity
+                || fragment instanceof TelePremiumAiActivity || fragment instanceof TelePremiumAnalyzerActivity
+                || fragment instanceof TelePremiumOverviewActivity || fragment instanceof TelePremiumFolderLockSettingsActivity
+                || fragment instanceof TelePremiumFolderLockActivity || fragment instanceof TelePremiumChatWallpapersActivity
+                || fragment instanceof TelePremiumSessionBackupActivity || fragment instanceof TelePremiumGhostActivity
+                || fragment instanceof TelePremiumXrayProfilesActivity || fragment instanceof ThemeActivity) {
+            fragment.setResourceProvider(PROVIDER);
+        }
+    }
+
+    static String categoryLabel(int category) {
+        switch (category) {
+            case 1: return TPStrings.get("TP_PolygonPeople", R.string.TP_PolygonPeople);
+            case 2: return LocaleController.getString(R.string.FilterGroups);
+            case 3: return LocaleController.getString(R.string.FilterChannels);
+            default: return LocaleController.getString(R.string.FilterAllChats);
+        }
+    }
 
     private static final SparseIntArray COLORS = new SparseIntArray();
     static {
@@ -45,30 +81,46 @@ public final class PolygonDesign {
                 Theme.key_chat_inTimeSelectedText, Theme.key_chat_outTimeSelectedText, Theme.key_chat_messagePanelIcons, Theme.key_chat_messagePanelHint,
                 Theme.key_chat_inFileInfoText, Theme.key_chat_outFileInfoText, Theme.key_glass_tabUnselected, Theme.key_dialogTextGray2);
         colors(LINE, Theme.key_divider, Theme.key_actionBarDefaultSubmenuSeparator);
-        colors(0x33ac8dff, Theme.key_listSelector, Theme.key_actionBarDefaultSelector, Theme.key_actionBarTabSelector);
+        colors(0x339fe2d0, Theme.key_listSelector, Theme.key_actionBarDefaultSelector, Theme.key_actionBarTabSelector);
         colors(ACCENT, Theme.key_telegram_color, Theme.key_windowBackgroundWhiteBlueText, Theme.key_windowBackgroundWhiteBlueText2,
                 Theme.key_windowBackgroundWhiteBlueIcon, Theme.key_windowBackgroundWhiteLinkText, Theme.key_actionBarTabLine,
                 Theme.key_actionBarTabActiveText, Theme.key_chats_nameMessage, Theme.key_chats_nameMessage_threeLines,
                 Theme.key_chats_sentCheck, Theme.key_chats_sentReadCheck, Theme.key_chat_messagePanelSend, Theme.key_chat_messagePanelCursor,
                 Theme.key_glass_tabSelected);
         colors(PRIMARY, Theme.key_chats_actionIcon, Theme.key_chats_unreadCounterText, Theme.key_glass_tabSelectedText);
-        colors(0xff643bd7, Theme.key_chats_actionBackground, Theme.key_chats_unreadCounter);
-        colors(0xff414363, Theme.key_chats_unreadCounterMuted);
-        colors(0xff7a50ec, Theme.key_chats_actionPressedBackground);
+        colors(BUTTON, Theme.key_chats_actionBackground, Theme.key_featuredStickers_addButton);
+        colors(BUTTON_PRESSED, Theme.key_featuredStickers_addButtonPressed, Theme.key_chats_actionPressedBackground);
+        colors(BADGE, Theme.key_chats_unreadCounter, Theme.key_chats_tabUnreadActiveBackground,
+                Theme.key_chats_tabUnreadUnactiveBackground);
+        colors(PRIMARY, Theme.key_featuredStickers_buttonText, Theme.key_featuredStickers_buttonProgress);
+        colors(SECONDARY, Theme.key_glass_defaultText, Theme.key_glass_defaultIcon);
+        colors(0xff3c4d60, Theme.key_chats_unreadCounterMuted);
         colors(PINNED, Theme.key_chats_pinnedOverlay);
-        colors(0xff202440, Theme.key_chat_inBubble, Theme.key_chat_inFileBackground);
-        colors(0xff303454, Theme.key_chat_inBubbleSelected, Theme.key_chat_inFileBackgroundSelected);
-        colors(0xff5937ae, Theme.key_chat_outBubble, Theme.key_chat_outFileBackground);
-        colors(0xff6945c9, Theme.key_chat_outBubbleSelected, Theme.key_chat_outFileBackgroundSelected);
-        colors(0xff6641be, Theme.key_chat_outBubbleGradient1);
+        colors(0xff222c37, Theme.key_chat_inBubble, Theme.key_chat_inFileBackground);
+        colors(0xff344657, Theme.key_chat_inBubbleSelected, Theme.key_chat_inFileBackgroundSelected);
+        colors(0xff1f4d48, Theme.key_chat_outBubble, Theme.key_chat_outFileBackground);
+        colors(0xff24554f, Theme.key_chat_outBubbleSelected, Theme.key_chat_outFileBackgroundSelected);
+        colors(0xff20534d, Theme.key_chat_outBubbleGradient1);
         colors(0, Theme.key_chat_outBubbleGradient2, Theme.key_chat_outBubbleGradient3,
                 Theme.key_chat_inBubbleShadow, Theme.key_chat_outBubbleShadow);
-        colors(0xff232542, Theme.key_chat_serviceBackground);
-        colors(0xff2e3153, Theme.key_chat_serviceBackgroundSelected);
+        colors(0xff23313c, Theme.key_chat_serviceBackground);
+        colors(0xff344352, Theme.key_chat_serviceBackgroundSelected);
         colors(0xff61dca4, Theme.key_chats_secretName, Theme.key_chats_secretIcon, Theme.key_chats_onlineCircle);
+        colors(SURFACE, Theme.key_dialogBackgroundGray, Theme.key_glass_targetMainTabs, Theme.key_glass_targetMainTopPanel, Theme.key_actionBarActionModeDefault, Theme.key_actionBarDefaultArchived, Theme.key_chat_emojiPanelBackground, Theme.key_chats_archiveBackground, Theme.key_windowBackgroundWhiteInputField);
+        colors(PRIMARY, Theme.key_telegram_color_dialogsLogo, Theme.key_actionBarDefaultArchivedTitle, Theme.key_actionBarDefaultArchivedIcon, Theme.key_actionBarDefaultArchivedSearch, Theme.key_actionBarActionModeDefaultIcon, Theme.key_profile_title, Theme.key_profile_actionIcon);
+        colors(SECONDARY, Theme.key_windowBackgroundWhiteGrayText4, Theme.key_dialogTextGray3, Theme.key_emptyListPlaceholder, Theme.key_actionBarDefaultArchivedSearchPlaceholder, Theme.key_profile_status, Theme.key_profile_tabText, Theme.key_chat_status);
+        colors(ACCENT, Theme.key_profile_tabSelectedText, Theme.key_profile_tabSelectedLine, Theme.key_telegram_color_text, Theme.key_dialogTextLink, Theme.key_dialogButton, Theme.key_chat_inFileProgress, Theme.key_chat_outFileProgress, Theme.key_switchTrackChecked, Theme.key_radioBackgroundChecked);
+        colors(LINE, Theme.key_chat_messagePanelShadow);
     }
 
     private PolygonDesign() {}
+
+    public static GradientDrawable gloss(int top, int bottom, int radius) {
+        GradientDrawable drawable = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{top, bottom});
+        drawable.setCornerRadius(dp(radius));
+        drawable.setStroke(dp(1), LINE);
+        return drawable;
+    }
 
     private static void colors(int value, int... keys) {
         for (int key : keys) COLORS.put(key, value);
@@ -79,7 +131,7 @@ public final class PolygonDesign {
         return position < 0 ? Theme.getColor(key) : COLORS.valueAt(position);
     }
 
-    static final Theme.ResourcesProvider PROVIDER = new Theme.ResourcesProvider() {
+    public static final Theme.ResourcesProvider PROVIDER = new Theme.ResourcesProvider() {
         @Override public int getColor(int key) { return color(key); }
         @Override public boolean isDark() { return true; }
     };
@@ -92,72 +144,15 @@ public final class PolygonDesign {
         return drawable;
     }
 
+    public static android.graphics.drawable.Drawable floatingButton(boolean secondary) {
+        return new android.graphics.drawable.RippleDrawable(
+                android.content.res.ColorStateList.valueOf(0x38ffffff),
+                gloss(secondary ? 0xff2a3c49 : BUTTON_PRESSED, secondary ? SURFACE : BUTTON, 11), null);
+    }
+
     static GradientDrawable chatWallpaper() {
         return new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                new int[]{0xff11132b, 0xff1d1940, 0xff0d1226});
+                new int[]{0xff101820, 0xff182530, 0xff10171f});
     }
 
-    interface CategoryListener { void selected(int category); }
-
-    static LinearLayout categoryStrip(Context context, int selected, CategoryListener listener) {
-        int[] icons = {R.drawable.msg_message, R.drawable.msg_contact, R.drawable.msg_groups, R.drawable.msg_channel};
-        int[] labels = {R.string.FilterAllChats, R.string.PolygonCategoryPeople, R.string.FilterGroups, R.string.FilterChannels};
-        LinearLayout row = new LinearLayout(context);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(dp(9), dp(1), dp(9), dp(1));
-        for (int i = 0; i < labels.length; i++) {
-            final int category = i;
-            LinearLayout button = new LinearLayout(context);
-            button.setOrientation(LinearLayout.VERTICAL);
-            button.setGravity(Gravity.CENTER);
-            button.setFocusable(true);
-            button.setContentDescription(LocaleController.getString(labels[i]));
-            ImageView image = new ImageView(context);
-            image.setImportantForAccessibility(android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-            image.setImageResource(icons[i]);
-            button.addView(image, new LinearLayout.LayoutParams(dp(15), dp(15)));
-            TextView label = new TextView(context);
-            label.setImportantForAccessibility(android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-            label.setText(LocaleController.getString(labels[i]));
-            label.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-            label.setTextSize(11);
-            label.setGravity(Gravity.CENTER);
-            label.setMaxLines(1);
-            label.setEllipsize(TextUtils.TruncateAt.END);
-            label.setIncludeFontPadding(false);
-            LinearLayout.LayoutParams labelSize = new LinearLayout.LayoutParams(-1, -2);
-            labelSize.topMargin = dp(2);
-            button.addView(label, labelSize);
-            LinearLayout.LayoutParams cell = new LinearLayout.LayoutParams(0, -1, 1f);
-            cell.setMarginStart(dp(3));
-            cell.setMarginEnd(dp(3));
-            row.addView(button, cell);
-            button.setOnClickListener(v -> {
-                updateCategory(row, category);
-                listener.selected(category);
-            });
-        }
-        updateCategory(row, selected);
-        return row;
-    }
-
-    static void updateCategory(LinearLayout row, int selected) {
-        for (int i = 0; i < row.getChildCount(); i++) {
-            LinearLayout button = (LinearLayout) row.getChildAt(i);
-            boolean active = i == selected;
-            button.setSelected(active);
-            ((ImageView) button.getChildAt(0)).setColorFilter(active ? PRIMARY : SECONDARY);
-            ((TextView) button.getChildAt(1)).setTextColor(active ? PRIMARY : SECONDARY);
-            GradientDrawable fill;
-            if (active) {
-                fill = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{0xff674fc0, 0xff4821a8});
-                fill.setCornerRadius(dp(13));
-                fill.setStroke(dp(1), 0xff8e75dd);
-            } else {
-                fill = panel(SURFACE, 13, LINE);
-            }
-            button.setBackground(new RippleDrawable(ColorStateList.valueOf(0x36ffffff), fill, null));
-        }
-    }
 }

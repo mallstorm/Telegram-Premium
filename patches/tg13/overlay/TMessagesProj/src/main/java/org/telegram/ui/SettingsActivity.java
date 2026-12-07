@@ -720,6 +720,11 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             items.add(UItem.asShadow(null));
         }
 
+        if (org.telegram.messenger.telepremium.TelePremiumShell.isPolygon() && hasMainTabs) {
+            items.add(UItem.asHeader(PolygonDesign.BRAND));
+            items.add(SettingCell.Factory.of(TP_ITEM_POLYGON_PROFILE, PolygonDesign.SURFACE, PolygonDesign.BASE,
+                    R.drawable.settings_account, getString(R.string.MyProfile)));
+        }
         items.add(SettingCell.Factory.of(1, IconBackgroundColors.BLUE.top, IconBackgroundColors.BLUE.bottom, R.drawable.settings_account, getString(R.string.SettingsAccount), getString(R.string.SettingsAccountInfo)));
         items.add(SettingCell.Factory.of(2, IconBackgroundColors.ORANGE.top, IconBackgroundColors.ORANGE.bottom, R.drawable.settings_chat, getString(R.string.SettingsChat), getString(R.string.SettingsChatInfo)));
         items.add(SettingCell.Factory.of(3, IconBackgroundColors.GREEN.top, IconBackgroundColors.GREEN.bottom, R.drawable.settings_privacy, getString(R.string.SettingsPrivacySecurity), getString(R.string.SettingsPrivacySecurityInfo)));
@@ -818,6 +823,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
     private static final int TP_ITEM_MEDIA = 9003;
     private static final int TP_ITEM_APPEARANCE = 9004;
     private static final int TP_ITEM_MODE = 9005;
+    private static final int TP_ITEM_POLYGON_PROFILE = 9019;
 
     private boolean onTelePremiumClick(UItem item) {
         if (item.object != null || !item.instanceOf(SettingCell.Factory.class)) {
@@ -838,6 +844,13 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             case TP_ITEM_APPEARANCE:
                 presentSettingFragment(new TelePremiumAppearanceActivity());
                 return true;
+            case TP_ITEM_POLYGON_PROFILE: {
+                Bundle profileArgs = new Bundle();
+                profileArgs.putLong("user_id", getUserConfig().getClientUserId());
+                profileArgs.putBoolean("my_profile", true);
+                presentSettingFragment(new ProfileActivity(profileArgs));
+                return true;
+            }
             case TP_ITEM_MODE:
                 presentSettingFragment(new TelePremiumInterfaceModeActivity());
                 return true;
@@ -1294,7 +1307,11 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             titleView.setTranslationX(icon == 0 ? dp(2) : 0);
             subtitleView.setTranslationX(icon == 0 ? dp(2) : 0);
 
-            iconBackground.setColor(iconColorTop, iconColorBottom);
+            if (resourcesProvider == PolygonDesign.PROVIDER && hasBackground) {
+                iconBackground.setColor(0xff2c3e4b, 0xff202b35);
+            } else {
+                iconBackground.setColor(iconColorTop, iconColorBottom);
+            }
             iconView.setImageResource(icon);
             titleView.setText(title);
             subtitleView.setVisibility((twoLines = !TextUtils.isEmpty(subtitle)) ? View.VISIBLE : View.GONE);

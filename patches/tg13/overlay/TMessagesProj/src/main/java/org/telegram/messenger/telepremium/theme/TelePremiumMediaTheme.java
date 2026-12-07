@@ -3,6 +3,8 @@ package org.telegram.messenger.telepremium.theme;
 import android.app.Activity;
 import android.content.Context;
 import android.graphics.Color;
+import org.telegram.messenger.telepremium.TelePremiumShell;
+import org.telegram.ui.PolygonDesign;
 
 /**
  * Theme adapter for TelePremium media screens.
@@ -48,7 +50,7 @@ public final class TelePremiumMediaTheme {
         background = preset.background;
         surface = preset.surface;
         surfaceElevated = preset.surfaceElevated;
-        accent = TelePremiumThemeResources.resolveAccent(context, preset, false);
+        accent = TelePremiumShell.isPolygon() ? preset.accent : TelePremiumThemeResources.resolveAccent(context, preset, false);
         accentPressed = TelePremiumThemeRegistry.blend(accent, Color.BLACK, dark ? 0.18f : 0.12f);
         textPrimary = preset.textPrimary;
         textSecondary = preset.textSecondary;
@@ -74,13 +76,32 @@ public final class TelePremiumMediaTheme {
         onAccent = contrastOn(accent);
     }
 
+    // Retain the user's original preset ID so returning to an Activity does not recreate in a loop.
+    // This local palette is never installed as the global Telegram/Cloud theme.
+    private static TelePremiumThemePreset polygonMedia(TelePremiumThemePreset saved) {
+        int base = PolygonDesign.MEDIA_BASE, surface = PolygonDesign.MEDIA_SURFACE;
+        int accent = PolygonDesign.MEDIA_ACCENT, fg = PolygonDesign.MEDIA_PRIMARY, muted = PolygonDesign.MEDIA_SECONDARY;
+        return new TelePremiumThemePreset(saved.id, PolygonDesign.BRAND, true,
+                base, surface, 0xff243441, surface, base, accent, 0xff80cbbb, fg, muted, fg, muted,
+                PolygonDesign.MEDIA_LINE, 0x339fe2d0, 0xff222c37, 0xff1f4d48, 0xff2b6c63, accent, surface, surface,
+                base, base, saved.wallpaperType, saved.iconResource);
+    }
+
     public static TelePremiumMediaTheme from(Context context) {
         TelePremiumThemeController.ensureShellTheme(context);
-        return new TelePremiumMediaTheme(context, TelePremiumThemeController.getCurrent(context));
+        TelePremiumThemePreset saved = TelePremiumThemeController.getCurrent(context);
+        return new TelePremiumMediaTheme(context, TelePremiumShell.isPolygon() ? polygonMedia(saved) : saved);
     }
 
     public void applySystemBars(Activity activity) {
-        if (activity != null) TelePremiumThemeController.applySystemBars(activity, preset);
+        if (activity == null) return;
+        if (TelePremiumShell.isPolygon()) {
+            androidx.core.view.WindowInsetsControllerCompat bars = androidx.core.view.WindowCompat.getInsetsController(activity.getWindow(), activity.getWindow().getDecorView());
+            bars.setAppearanceLightNavigationBars(false);
+            bars.setAppearanceLightStatusBars(false);
+        } else {
+            TelePremiumThemeController.applySystemBars(activity, preset);
+        }
     }
 
     public int selectedSurface() {
