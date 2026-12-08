@@ -335,7 +335,8 @@ public final class VaultFolderLockTest {
         s.lock("vault");
         mustFail(() -> VaultKeyResolver.forNode(f, ms, s), VaultKeyResolver.LockedException.class, "payload of closed folder");
         vault.lockOff = true;
-        check(VaultKeyResolver.forUpload(nodes, "vault", ms, s).keyRef == null, "folder being unprotected takes new files under master");
+        mustFail(() -> VaultKeyResolver.forUpload(nodes, "vault", ms, s), IllegalStateException.class, "block uploads while removing protection; do not fall back to master");
+        mustFail(() -> VaultKeyResolver.forUpload(nodes, "missing", ms, s), IllegalStateException.class, "block uploads when destination is missing");
     }
 
     private static void limiter() {
