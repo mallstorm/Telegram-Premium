@@ -103,10 +103,22 @@ public final class VaultVisibility {
 
         /** Folder unlock is local navigation permission, not permission to index its contents. */
         public <T extends CloudNode> List<T> filterPublic(List<T> in) {
-            if (!anyLock) return in;
             List<T> out = new ArrayList<>(in.size());
-            for (T n : in) if (!isProtected(n)) out.add(n);
+            for (T n : in) if (publiclyVisible(n)) out.add(n);
             return out;
+        }
+
+        public boolean publiclyVisible(CloudNode n) {
+            if (n == null || n.keyRef != null) return false;
+            Set<String> seen = new HashSet<>();
+            for (String id = n.parentId; id != null && seen.add(id); ) {
+                CloudNode folder = byId.get(id);
+                if (folder == null || folder.type != CloudNode.TYPE_FOLDER
+                        || folder.state == CloudNode.STATE_DELETED || folder.lock != null) return false;
+                if ("root".equals(id)) return folder.parentId == null;
+                id = folder.parentId;
+            }
+            return false;
         }
 
         public <T extends CloudNode> List<T> filter(List<T> in) {

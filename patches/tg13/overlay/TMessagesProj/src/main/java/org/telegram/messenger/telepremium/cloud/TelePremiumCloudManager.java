@@ -220,6 +220,17 @@ public final class TelePremiumCloudManager {
     public void addFile(CloudNode node, Callback callback) {
         if(snapshot==null) { callback.onComplete("Cloud is not ready"); return; }
         if(!requireWritable(callback))return;
+        final String requiredKey;
+        try {
+            requiredKey = org.telegram.messenger.telepremium.cloud.vault.VaultLockTree.requireUploadKeyRef(snapshot.nodes, node.parentId);
+        } catch (IllegalStateException unavailable) {
+            callback.onComplete("Целевая папка недоступна; запись не опубликована");
+            return;
+        }
+        if (!java.util.Objects.equals(requiredKey, node.keyRef) || (requiredKey != null && node.encryptionVersion != 1)) {
+            callback.onComplete("Ключ файла не совпадает с защитой папки; запись не опубликована");
+            return;
+        }
         // Idempotent retries: re-commit the same node, never duplicate its ID.
         for(CloudNode existing:snapshot.nodes) {
             if(node.id.equals(existing.id)) {

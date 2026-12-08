@@ -912,6 +912,14 @@ public class TelePremiumCloudActivity extends BaseFragment implements Notificati
     }
 
     private void openNode(AccountNode item) {
+        if (item.node.type == CloudNode.TYPE_FILE) {
+            TelePremiumCloudManager current = TelePremiumCloudManager.getInstance(item.account);
+            CloudNode node = current.findNodeById(item.node.id);
+            boolean allowed = node != null && node.state == CloudNode.STATE_ACTIVE &&
+                    ("root".equals(folderId) ? current.view().publiclyVisible(node)
+                            : folderId.equals(node.parentId) && current.isVisible(node));
+            if (!allowed) { renderBody(); return; }
+        }
         if (item.node.type == CloudNode.TYPE_FILE && !TelePremiumCloudAccessGate.canExposeNode(context, item.node)) {
             String protectedCategory = TelePremiumCloudSecurityStore.categoryForNode(item.node);
             TelePremiumCloudAccessGate.openCategory(this, item.account, protectedCategory, () -> openNode(item));

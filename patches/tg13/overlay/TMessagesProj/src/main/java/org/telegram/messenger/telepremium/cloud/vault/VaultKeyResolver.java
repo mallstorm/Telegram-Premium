@@ -44,6 +44,6 @@ public final class VaultKeyResolver {
     /** Key for NEW content placed in {@code parentId}: the nearest active lock above it, else master. */
     public static Key forUpload(List<CloudNode> nodes, String parentId, MasterSource master,
                                 VaultFolderSession session) throws Exception {
-        return forPayload(VaultLockTree.desiredKeyRef(nodes, parentId), master, session);
+        return forPayload(VaultLockTree.requireUploadKeyRef(nodes, parentId), master, session);
     }
 }

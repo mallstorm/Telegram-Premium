@@ -205,6 +205,29 @@ public class IndexRuntimeTest {
   check(manager.children(otherLock.id,false).contains(nested)&&!manager.category("images").contains(nested),"ancestor-based protection works even without keyRef");
   CloudNode transit=CloudNode.file(publicFolder.id,"still encrypted.jpg","image/jpeg",100,null);transit.keyRef=folder.id;scoped.nodes.add(transit);
   check(!manager.category("images").contains(transit)&&!manager.allFiles().contains(transit),"a moved file is excluded from root views until re-keyed");
+  check(VaultLockTree.requireUploadKeyRef(scoped.nodes,"root")==null,"root selects its own master encryption domain");
+  check(folder.id.equals(VaultLockTree.requireUploadKeyRef(scoped.nodes,folder.id)),"upload inside closed/open lock cannot fall back to master-key routing");
+  check(otherLock.id.equals(VaultLockTree.requireUploadKeyRef(scoped.nodes,otherLock.id)),"nested uploads use the nearest lock");
+  CloudNode pendingWrong=CloudNode.file("root","file.jpg","image/jpeg",100,null);
+  check(!VaultLockTree.sameUploadDestination(pendingWrong,folder.id,folder.id),"public upload receipt cannot resume inside a private folder");
+  pendingWrong.parentId=folder.id;
+  check(!VaultLockTree.sameUploadDestination(pendingWrong,folder.id,folder.id),"same folder, different encryption domain cannot resume");
+  pendingWrong.keyRef=folder.id;
+  check(VaultLockTree.sameUploadDestination(pendingWrong,folder.id,folder.id),"same folder and same domain can resume");
+  try{VaultLockTree.requireUploadKeyRef(scoped.nodes,"missing");throw new AssertionError("unknown upload folder accepted");}
+  catch(IllegalStateException expected){check(true,"unknown upload folder is rejected");}
+  folder.lockOff=true;
+  try{VaultLockTree.requireUploadKeyRef(scoped.nodes,folder.id);throw new AssertionError("folder transition accepted");}
+  catch(IllegalStateException expected){check(true,"lock transition cannot publish a master-encrypted import");}
+  folder.lockOff=false;
+  CloudNode weak=CloudNode.file(folder.id,"weak.jpg","image/jpeg",100,null);weak.encryptionVersion=1;
+  var rejected=new ArrayList<String>();manager.addFile(weak,rejected::add);
+  check(rejected.size()==1&&rejected.get(0)!=null&&manager.findNodeById(weak.id)==null,"catalog refuses master-key upload to a locked folder");
+  CloudNode wrongRoot=CloudNode.file("root","wrong.jpg","image/jpeg",100,null);wrongRoot.keyRef=folder.id;wrongRoot.encryptionVersion=1;
+  rejected.clear();manager.addFile(wrongRoot,rejected::add);
+  check(rejected.size()==1&&rejected.get(0)!=null&&manager.findNodeById(wrongRoot.id)==null,"catalog refuses folder-key upload to root");
+  CloudNode orphan=CloudNode.file("missing","orphan.jpg","image/jpeg",100,null);scoped.nodes.add(orphan);
+  check(!manager.category("images").contains(orphan)&&manager.search("orphan").isEmpty(),"unverified ancestry cannot enter global views");
   keys.lockAll();
   check(manager.children(folder.id,false).isEmpty()&&manager.category("images").size()==33,"relocking removes local rows without changing public results");
   store=reset();var staleStore=store;var late=new ArrayList<String>();store.save(snapshot(1),late::add);

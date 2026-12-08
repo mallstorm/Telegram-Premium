@@ -378,13 +378,18 @@ public final class CloudPayloadRepository implements NotificationCenter.Notifica
     /** Runs on the global queue. */
     private void importMultipart(Uri uri,String parentId,String safe,String mime,long size,long limit,ImportCallback callback) throws Exception {
         boolean vault=true;
+        final String uploadKeyRef;
+        try { uploadKeyRef = VaultKeyAccess.forUpload(account,parentId).keyRefAndWipe(); }
+        catch (Exception keyError) { throw new IllegalStateException(VaultKeyAccess.lockedMessage(keyError)); }
         CloudNode node=restoreMultipartState(uri,size,vault);
+        if (node != null && !org.telegram.messenger.telepremium.cloud.vault.VaultLockTree
+                .sameUploadDestination(node, parentId, uploadKeyRef))
+            throw new IllegalStateException("Незавершённая загрузка привязана к другой папке или ключу. Загрузка остановлена.");
         if(node==null){
             int count=planPartCount(size,limit);
             long partSize=planPartSize(size,count);
             node=CloudNode.file(parentId,safe,mime,size,null);
-            try { node.keyRef=VaultKeyAccess.forUpload(account,parentId).keyRefAndWipe(); }
-            catch(Exception keyError) { throw new IllegalStateException(VaultKeyAccess.lockedMessage(keyError)); }
+            node.keyRef = uploadKeyRef;
             node.allocateParts(count);
             long left=size;
             for(int i=0;i<count;i++){node.partSizes[i]=Math.min(partSize,left);left-=node.partSizes[i];}

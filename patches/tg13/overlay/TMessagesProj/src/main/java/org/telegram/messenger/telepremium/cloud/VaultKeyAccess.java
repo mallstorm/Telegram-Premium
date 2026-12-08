@@ -32,6 +32,7 @@ public final class VaultKeyAccess {
     }
 
     public static String lockedMessage(Exception e) {
-        return e instanceof VaultKeyResolver.LockedException ? "Папка закрыта: введите пароль" : "Сначала разблокируйте защищённое облако";
+        if (e instanceof VaultKeyResolver.LockedException) return "Папка закрыта: введите пароль";
+        return "Целевая папка недоступна или её защита меняется. Загрузка остановлена.";
     }
 }
