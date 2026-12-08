@@ -1224,7 +1224,7 @@ public final class TelePremiumAnalyzerActivity extends BaseFragment {
           ui.empty(
               R.drawable.tp_aic_accounts,
               tr("No accounts", "Нет аккаунтов"),
-              tr("Sign in to a Telegram account first.", "Сначала войдите в аккаунт Telegram.")));
+              (getResourceProvider() == PolygonDesign.PROVIDER ? tr("Sign in first.", "Сначала войдите в аккаунт.") : tr("Sign in to a Telegram account first.", "Сначала войдите в аккаунт Telegram."))));
     for (int a : accounts) {
       final int account = a;
       long n = index.sources.stream().filter(s -> s.account == account).count();

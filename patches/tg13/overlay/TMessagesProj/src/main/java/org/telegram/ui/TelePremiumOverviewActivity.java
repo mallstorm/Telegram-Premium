@@ -25,7 +25,7 @@ public class TelePremiumOverviewActivity extends BaseFragment {
     public View createView(Context context) {
         actionBar.setBackButtonImage(R.drawable.ic_ab_back);
         actionBar.setAllowOverlayTitle(true);
-        actionBar.setTitle("TelePremium");
+        actionBar.setTitle(org.telegram.messenger.telepremium.TelePremiumShell.isPolygon() ? PolygonDesign.centerTitle() : "TelePremium");
         actionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick() {
             @Override
             public void onItemClick(int id) {
@@ -64,7 +64,7 @@ public class TelePremiumOverviewActivity extends BaseFragment {
         hero.addView(star, new LinearLayout.LayoutParams(AndroidUtilities.dp(92), AndroidUtilities.dp(92)));
 
         TextView title = new TextView(context);
-        title.setText("TelePremium");
+        title.setText(org.telegram.messenger.telepremium.TelePremiumShell.isPolygon() ? PolygonDesign.BRAND : "TelePremium");
         title.setTextSize(30);
         title.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
         title.setTextColor(Color.WHITE);

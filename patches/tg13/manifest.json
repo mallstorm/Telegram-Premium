@@ -382,7 +382,7 @@
     {
       "path": "TMessagesProj/src/main/java/org/telegram/messenger/telepremium/TPStrings.java",
       "base_sha256": null,
-      "sha256": "da9e2652599a1b5969e4c06e3ddc2f527c7d43d02efbb382d8f76c6c96c66aa1"
+      "sha256": "b8ab54ae8a58c78199ef936449787d838a21db37595bc0212e8ce787cc713874"
     },
     {
       "path": "TMessagesProj/src/main/java/org/telegram/messenger/telepremium/TelePremiumDesign.java",
@@ -1057,7 +1057,7 @@
     {
       "path": "TMessagesProj/src/main/java/org/telegram/messenger/telepremium/theme/TelePremiumMediaTheme.java",
       "base_sha256": null,
-      "sha256": "20d47d16fba68915642f1c79ef6daedb20b58846a9f65521fdb1720487b2efe2"
+      "sha256": "24f7badfacee713d5eb3f873cd79fea2448119ba0ef1476a88677c52526efebf"
     },
     {
       "path": "TMessagesProj/src/main/java/org/telegram/messenger/telepremium/theme/TelePremiumThemeArtwork.java",
@@ -1143,6 +1143,11 @@
       "path": "TMessagesProj/src/main/java/org/telegram/ui/ActionBar/BaseFragment.java",
       "base_sha256": "17b39c2f7506307b7ed3a4e639b455617d28d6854a7f799cd103ac22540b122a",
       "sha256": "f305ee528ccb9f832169b24ebed867c7578e516940ac8534abd6a61e07450081"
+    },
+    {
+      "path": "TMessagesProj/src/main/java/org/telegram/ui/Adapters/ContactsAdapter.java",
+      "base_sha256": "1366e900decf93b9f7a5b6fe8803cb3e0891287d6d60cb3d0c1a23db98ed1749",
+      "sha256": "9ded063806f923000917503ddbdb8eb05097391bb8dcfc44b4023ebd9f8f6503"
     },
     {
       "path": "TMessagesProj/src/main/java/org/telegram/ui/Adapters/DialogsAdapter.java",
@@ -1245,6 +1250,11 @@
       "sha256": "8430441c71bfaa2f31803e2a32918f1d36de27ccb7c2c1d0f7f0b85196ef42fb"
     },
     {
+      "path": "TMessagesProj/src/main/java/org/telegram/ui/ContactsActivity.java",
+      "base_sha256": "25518582fbe88f0c55430022c01f884c662319bd8ba70ef24524c26de075c827",
+      "sha256": "6e64622e4c0cd6d4899944fd56be2503fe1c6809fc2e7daf2f60d0d127d320e3"
+    },
+    {
       "path": "TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java",
       "base_sha256": "f733ff0b35d4f527dd3d3e5780d3e1476273bc1fc6ea130cf2406ea26bd4487d",
       "sha256": "6b2e671ed7de7669b62ba5e0e564db8ae309a322dc173f8f3cb1194ad9c65799"
@@ -1277,7 +1287,7 @@
     {
       "path": "TMessagesProj/src/main/java/org/telegram/ui/MainTabsActivity.java",
       "base_sha256": "8b9f92008595c4769a004d718d1ee96bafea34b91c1a34ba7d8836c24032f62a",
-      "sha256": "d3ec06485730f39d1b0719571163e99f0318bb4ae2f9ea957c4bdb087f4c2d75"
+      "sha256": "2d70520db8fb080ad512a90a4277422562ea156a6216936a4998af3dd52bf6c2"
     },
     {
       "path": "TMessagesProj/src/main/java/org/telegram/ui/PeerColorActivity.java",
@@ -1287,7 +1297,7 @@
     {
       "path": "TMessagesProj/src/main/java/org/telegram/ui/PolygonDesign.java",
       "base_sha256": null,
-      "sha256": "d76f57ac265bf3a7de59f59d4cac17ad57e578f4eeaf077665d0a86631291cbb"
+      "sha256": "04743b680a7b21071b4b5dd91d0fbf98eba354e05f3aaa2f938f86de18ee9e10"
     },
     {
       "path": "TMessagesProj/src/main/java/org/telegram/ui/PremiumPreviewFragment.java",
@@ -1302,7 +1312,7 @@
     {
       "path": "TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java",
       "base_sha256": "d17d649fb34d13e1a8ec0fef74afd60b7643b2f920c8fa04dbd44799971e373b",
-      "sha256": "8c8d338b817abe9ffab0b4e4a3c1768a13ff4de1c54268869d7417886a41ac81"
+      "sha256": "49acc0ef96f214a2799f4cef1a51d789e13b20f69f093d795c70e42ea2e0be87"
     },
     {
       "path": "TMessagesProj/src/main/java/org/telegram/ui/ProxyListActivity.java",
@@ -1322,7 +1332,7 @@
     {
       "path": "TMessagesProj/src/main/java/org/telegram/ui/SettingsActivity.java",
       "base_sha256": "bae838c93d17001f9fdb403db147e9a633b32fee4e3055938141a67af011367e",
-      "sha256": "c2922f53de7b21b248c4f9eb791f6d66763d8537a66a5b0fcd8119fe3e1a9007"
+      "sha256": "38fddef85a0a0d0d3ba6e923c789f693259735df2d580f338e42bb6f3a386bf2"
     },
     {
       "path": "TMessagesProj/src/main/java/org/telegram/ui/Stories/DialogStoriesCell.java",
@@ -1352,7 +1362,7 @@
     {
       "path": "TMessagesProj/src/main/java/org/telegram/ui/TelePremiumAnalyzerActivity.java",
       "base_sha256": null,
-      "sha256": "b2ebd2bf70aa20e0587f78d244ec7f101d57722d1c208110ef98c55f8db1f739"
+      "sha256": "f902063b83c3f65fc926db62a2490bb1570d451422f2430abe68d964cd5ffad6"
     },
     {
       "path": "TMessagesProj/src/main/java/org/telegram/ui/TelePremiumAppearanceActivity.java",
@@ -1372,7 +1382,7 @@
     {
       "path": "TMessagesProj/src/main/java/org/telegram/ui/TelePremiumCenterActivity.java",
       "base_sha256": null,
-      "sha256": "01e44244c10ccb7d346e02b9002802bbbb16cb302c7bce69577913a01647ab64"
+      "sha256": "71d73bb66eeecab3675380f6f4ece6a848253edd55a9b6418198909ab1148e06"
     },
     {
       "path": "TMessagesProj/src/main/java/org/telegram/ui/TelePremiumCenterUi.java",
@@ -1397,7 +1407,7 @@
     {
       "path": "TMessagesProj/src/main/java/org/telegram/ui/TelePremiumCloudActivity.java",
       "base_sha256": null,
-      "sha256": "f4e58aaab42746d6a121dfce02a7894a9a2741ff31b981920b58e8a75726a694"
+      "sha256": "e5ab007d9f48152989be702d71119b0fb4623c0644af2d492ed441fe4a088762"
     },
     {
       "path": "TMessagesProj/src/main/java/org/telegram/ui/TelePremiumCloudDiagnosticsActivity.java",
@@ -1427,7 +1437,7 @@
     {
       "path": "TMessagesProj/src/main/java/org/telegram/ui/TelePremiumCloudUnlockActivity.java",
       "base_sha256": null,
-      "sha256": "436d3467ee809926f17ad4d20f928198cb59da78f87f058e3fd0e0a63600cdf1"
+      "sha256": "1a5d1c0d7bd5f488dc6a01706cb90bba6cc7cc07ce2d42beb78b479dc97b21e1"
     },
     {
       "path": "TMessagesProj/src/main/java/org/telegram/ui/TelePremiumDownloadsActivity.java",
@@ -1457,7 +1467,7 @@
     {
       "path": "TMessagesProj/src/main/java/org/telegram/ui/TelePremiumInterfaceModeActivity.java",
       "base_sha256": null,
-      "sha256": "7111e0c0d936f92b4459c832c9bd172691cc436c9cb0b302784870b9a80a68be"
+      "sha256": "4793d45cb0fa6bd1c57e8f0aca73ae4dfc3db0a9bcdc0b742ba22f13480bcd2e"
     },
     {
       "path": "TMessagesProj/src/main/java/org/telegram/ui/TelePremiumMediaCenterActivity.java",
@@ -1497,7 +1507,7 @@
     {
       "path": "TMessagesProj/src/main/java/org/telegram/ui/TelePremiumOverviewActivity.java",
       "base_sha256": null,
-      "sha256": "5d292626a72a81b26daf1028bfe2cfd0933ec28041ccce69ac380eb2afe918ce"
+      "sha256": "c5578c8b37c6f4cc15afbc3c808222f5d48db6f2b02f9529b51e0d13cd438840"
     },
     {
       "path": "TMessagesProj/src/main/java/org/telegram/ui/TelePremiumPatternSetupActivity.java",
@@ -1547,7 +1557,7 @@
     {
       "path": "TMessagesProj/src/main/java/org/telegram/ui/TelePremiumSettingsUi.java",
       "base_sha256": null,
-      "sha256": "9458bb7eb4b81020655c67a8c28aa7565daf2e3122c2efaf00e0407520b732ae"
+      "sha256": "79b51bbcce75642ddc412896f747c8c6557f72fdc364fd754e938daa8fc6a44a"
     },
     {
       "path": "TMessagesProj/src/main/java/org/telegram/ui/TelePremiumSmoothVideoView.java",
@@ -1577,7 +1587,7 @@
     {
       "path": "TMessagesProj/src/main/java/org/telegram/ui/ViewPagerActivity.java",
       "base_sha256": "18244ef1c1f85688ec69b2fd6084ee29b0c5e2e4fa365ea3908154f255a08992",
-      "sha256": "b57b9cf49ea071556bb89b3ed161084e1fb8fcd94597b70218c18150eda20403"
+      "sha256": "be92b884c89800ec0123e7f64ecb5956f9f808e834b0d30a48da2404c4321ca4"
     },
     {
       "path": "TMessagesProj/src/main/java/org/telegram/ui/iv/ChatAttachAlertRichLayout.java",
@@ -2227,7 +2237,7 @@
     {
       "path": "gradle.properties",
       "base_sha256": "a2459546d62c2cb2e97fbb07238d3998a583b6c39440cfe446f3abd327275647",
-      "sha256": "7b5e9f583781ea62cfd81b24fc2df81e34e765cd4f82815c36a4876a1b4d3b44"
+      "sha256": "14ef17e4ced9ac00ead85223864f989fcdd3fe89e9a4053548f832b61926f0f2"
     },
     {
       "path": "settings.gradle",

@@ -35,6 +35,12 @@ pairs.extend((('акцент на основной поверхности',A,con
               ('акцент на панели',A,const('SURFACE')),
               ('управление историей поверх белого фото',P,blend(const('STORY_CONTROL'),0xffffffff)),
               ('управление историей поверх черного фото',P,blend(const('STORY_CONTROL'),0xff000000))))
+pairs.extend((('Контакты: основной текст',P,const('BASE')),
+              ('Контакты: время статуса',S,const('BASE')),
+              ('Интерфейс: выбранный вариант',P,const('PINNED')),
+              ('Интерфейс: пояснение',S,const('SURFACE')),
+              ('Облако: поиск и подсказка',S,const('SURFACE')),
+              ('Облако: иконка карточки',A,const('PINNED'))))
 min_r=min(ratio(a,b) for _,a,b in pairs)
 for label,a,b in pairs:
     r=ratio(a,b)
@@ -46,7 +52,17 @@ assert 'POLYGON_CATEGORY_FIRST' in dialogs and 'selectPolygonCategory(id - POLYG
 assert 'polygonCategories' not in dialogs and 'classicHome() || isPolygonHome() ? 0' in dialogs
 assert 'TP_PolygonHomeSubtitle' in dialogs and 'TP_PolygonPeople' in skin
 assert 'new SettingsActivity(args)' in tabs and 'new ProfileActivity(profileArgs)' in code('SettingsActivity.java')
-assert 'new TelePremiumCloudActivity(currentAccount)' in tabs and 'TelePremiumCloud' not in skin.split('static void installFor')[1].split('static String categoryLabel')[0]
+assert 'new TelePremiumCloudActivity(currentAccount)' in tabs
+assert 'polygonPresentation(savedTheme)' in code('TelePremiumCloudActivity.java')
+assert 'search.setCompoundDrawableTintList' in code('TelePremiumCloudActivity.java')
+assert 'new RecyclerListView(context, resourceProvider == PolygonDesign.PROVIDER' in code('ContactsActivity.java')
+assert 'new UserCell(mContext, 58, 1, false, themed)' in code('Adapters/ContactsAdapter.java')
+assert 'if (!polygonShell && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S)' in tabs
+assert 'if (classicDrawer != null || polygonShell)' in tabs
+assert '? 150L : 320L' in code('ViewPagerActivity.java')
+assert 'polygon ? PolygonDesign.centerTitle()' in code('SettingsActivity.java')
+assert 'if (!polygon) {\n            items.add(UItem.asHeader(getString(R.string.SettingsHelp)))' in code('SettingsActivity.java')
+assert 'if (!polygon) cell.setBackground(Theme.getSelectorDrawable(true));' in code('TelePremiumInterfaceModeActivity.java')
 assert 'PolygonWordmark' in code('Stories/DialogStoriesCell.java') and 'polygonStoryControl()' in code('Stories/PeerStoriesView.java')
 assert 'getResourceProvider() != null' in skin and 'isPolygon()' in skin
 assert 'PolygonDesign.installFor(this)' in code('ActionBar/BaseFragment.java')

@@ -169,10 +169,13 @@ public class TelePremiumCloudActivity extends BaseFragment implements Notificati
             }
         });
 
-        visualTheme = TelePremiumThemeController.getCurrent(context);
+        final boolean polygon = getResourceProvider() == PolygonDesign.PROVIDER;
+        final TelePremiumThemePreset savedTheme = TelePremiumThemeController.getCurrent(context);
+        visualTheme = polygon ? org.telegram.messenger.telepremium.theme.TelePremiumMediaTheme.polygonPresentation(savedTheme) : savedTheme;
         FrameLayout root = new FrameLayout(context);
         if (mainTabBack != null) root.setPadding(0,0,0,AndroidUtilities.dp(DialogsActivity.MAIN_TABS_HEIGHT_WITH_MARGINS));
-        root.setBackground(TelePremiumThemeArtwork.cloudBackground(context));
+        if (polygon) root.setBackgroundColor(PolygonDesign.SURFACE);
+        else root.setBackground(TelePremiumThemeArtwork.cloudBackground(context));
         LinearLayout page = new LinearLayout(context);
         page.setOrientation(LinearLayout.VERTICAL);
         root.addView(page, new FrameLayout.LayoutParams(-1, -1));
@@ -193,7 +196,9 @@ public class TelePremiumCloudActivity extends BaseFragment implements Notificati
         search.setSingleLine(true);
         search.setTextSize(16);
         search.setHint(org.telegram.messenger.telepremium.TPStrings.get("TP_L10N_070", org.telegram.messenger.R.string.TP_L10N_070));
-        search.setCompoundDrawablesWithIntrinsicBounds(R.drawable.msg_search, 0, 0, 0);
+        search.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.msg_search, 0, 0, 0);
+        final int iconTint = polygon ? PolygonDesign.SECONDARY : visualTheme.textSecondary;
+        search.setCompoundDrawableTintList(android.content.res.ColorStateList.valueOf(iconTint));
         search.setCompoundDrawablePadding(AndroidUtilities.dp(12));
         search.setPadding(AndroidUtilities.dp(16), 0, AndroidUtilities.dp(16), 0);
         search.setTextColor(visualTheme.textPrimary);
@@ -739,8 +744,9 @@ public class TelePremiumCloudActivity extends BaseFragment implements Notificati
         card.setOrientation(LinearLayout.HORIZONTAL);
         card.setGravity(Gravity.CENTER_VERTICAL);
         card.setPadding(AndroidUtilities.dp(8), AndroidUtilities.dp(8), AndroidUtilities.dp(6), AndroidUtilities.dp(8));
-        card.setBackground(outlinedCard());
-        ImageView badge = new ImageView(context); badge.setImageResource(icon); badge.setPadding(AndroidUtilities.dp(10),AndroidUtilities.dp(10),AndroidUtilities.dp(10),AndroidUtilities.dp(10)); badge.setBackground(roundRect(bg, 11));
+        card.setBackground(getResourceProvider() == PolygonDesign.PROVIDER ? PolygonDesign.row(visualTheme.surfaceElevated, 12) : outlinedCard());
+        ImageView badge = new ImageView(context); badge.setImageResource(icon); badge.setPadding(AndroidUtilities.dp(10),AndroidUtilities.dp(10),AndroidUtilities.dp(10),AndroidUtilities.dp(10)); badge.setBackground(roundRect(getResourceProvider() == PolygonDesign.PROVIDER ? PolygonDesign.PINNED : bg, 11));
+        if (getResourceProvider() == PolygonDesign.PROVIDER) badge.setColorFilter(PolygonDesign.ACCENT);
         card.addView(badge, new LinearLayout.LayoutParams(AndroidUtilities.dp(42), AndroidUtilities.dp(42)));
         LinearLayout text = new LinearLayout(context); text.setOrientation(LinearLayout.VERTICAL); text.setPadding(AndroidUtilities.dp(8),0,0,0);
         TextView name = label(title, 13, true); name.setSingleLine(true);
@@ -797,7 +803,7 @@ public class TelePremiumCloudActivity extends BaseFragment implements Notificati
         card.setOrientation(LinearLayout.HORIZONTAL);
         card.setGravity(Gravity.CENTER_VERTICAL);
         card.setPadding(AndroidUtilities.dp(8), AndroidUtilities.dp(8), AndroidUtilities.dp(2), AndroidUtilities.dp(8));
-        card.setBackground(outlinedCard());
+        card.setBackground(getResourceProvider() == PolygonDesign.PROVIDER ? PolygonDesign.row(visualTheme.surfaceElevated, 12) : outlinedCard());
         ImageView badge = new ImageView(context);
         badge.setImageResource(R.drawable.tp_cloud_folder);
         badge.setPadding(AndroidUtilities.dp(10), AndroidUtilities.dp(10), AndroidUtilities.dp(10), AndroidUtilities.dp(10));

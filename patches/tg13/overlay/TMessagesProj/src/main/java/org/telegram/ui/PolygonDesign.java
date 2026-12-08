@@ -12,7 +12,7 @@ import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.R;
 import org.telegram.ui.ActionBar.Theme;
 
-/** Screen-scoped Polygon tokens. Never installs a global Telegram theme or changes Cloud. */
+/** Screen-scoped Polygon tokens. Never installs a global theme. Cloud uses the same tokens only in its view layer. */
 public final class PolygonDesign {
     static final int BASE = 0xff10151b;
     static final int SURFACE = 0xff1b242e;
@@ -50,9 +50,25 @@ public final class PolygonDesign {
                 || fragment instanceof TelePremiumOverviewActivity || fragment instanceof TelePremiumFolderLockSettingsActivity
                 || fragment instanceof TelePremiumFolderLockActivity || fragment instanceof TelePremiumChatWallpapersActivity
                 || fragment instanceof TelePremiumSessionBackupActivity || fragment instanceof TelePremiumGhostActivity
-                || fragment instanceof TelePremiumXrayProfilesActivity || fragment instanceof ThemeActivity) {
+                || fragment instanceof TelePremiumXrayProfilesActivity || fragment instanceof ThemeActivity
+                || fragment instanceof TelePremiumCloudActivity || fragment instanceof TelePremiumCloudSpecialActivity
+                || fragment instanceof TelePremiumCloudSecurityActivity || fragment instanceof TelePremiumCloudFolderPickerActivity
+                || fragment instanceof TelePremiumCloudUnlockActivity || fragment instanceof TelePremiumCloudDiagnosticsActivity
+                || fragment instanceof TelePremiumFileCenterActivity || fragment instanceof TelePremiumServiceActivity
+                || fragment instanceof CacheControlActivity || fragment instanceof ProxySettingsActivity
+                || fragment instanceof LiteModeSettingsActivity || fragment instanceof NotificationsCustomSettingsActivity
+                || fragment instanceof InviteContactsActivity || fragment instanceof ContactAddActivity) {
             fragment.setResourceProvider(PROVIDER);
         }
+    }
+
+    static String centerTitle() {
+        return TPStrings.isRussian() ? "Центр Polygon" : "Polygon Center";
+    }
+
+    static android.graphics.drawable.Drawable row(int background, int radius) {
+        return new android.graphics.drawable.RippleDrawable(
+                android.content.res.ColorStateList.valueOf(0x309fe2d0), panel(background, radius, LINE), null);
     }
 
     static String categoryLabel(int category) {
@@ -80,9 +96,9 @@ public final class PolygonDesign {
                 Theme.key_chats_muteIcon, Theme.key_chats_pinnedIcon, Theme.key_chat_inTimeText, Theme.key_chat_outTimeText,
                 Theme.key_chat_inTimeSelectedText, Theme.key_chat_outTimeSelectedText, Theme.key_chat_messagePanelIcons, Theme.key_chat_messagePanelHint,
                 Theme.key_chat_inFileInfoText, Theme.key_chat_outFileInfoText, Theme.key_glass_tabUnselected, Theme.key_dialogTextGray2);
-        colors(LINE, Theme.key_divider, Theme.key_actionBarDefaultSubmenuSeparator);
+        colors(LINE, Theme.key_radioBackground, Theme.key_divider, Theme.key_actionBarDefaultSubmenuSeparator);
         colors(0x339fe2d0, Theme.key_listSelector, Theme.key_actionBarDefaultSelector, Theme.key_actionBarTabSelector);
-        colors(ACCENT, Theme.key_telegram_color, Theme.key_windowBackgroundWhiteBlueText, Theme.key_windowBackgroundWhiteBlueText2,
+        colors(ACCENT, Theme.key_windowBackgroundWhiteBlueHeader, Theme.key_windowBackgroundWhiteBlueText3, Theme.key_telegram_color, Theme.key_windowBackgroundWhiteBlueText, Theme.key_windowBackgroundWhiteBlueText2,
                 Theme.key_windowBackgroundWhiteBlueIcon, Theme.key_windowBackgroundWhiteLinkText, Theme.key_actionBarTabLine,
                 Theme.key_actionBarTabActiveText, Theme.key_chats_nameMessage, Theme.key_chats_nameMessage_threeLines,
                 Theme.key_chats_sentCheck, Theme.key_chats_sentReadCheck, Theme.key_chat_messagePanelSend, Theme.key_chat_messagePanelCursor,
@@ -111,6 +127,10 @@ public final class PolygonDesign {
         colors(SECONDARY, Theme.key_windowBackgroundWhiteGrayText4, Theme.key_dialogTextGray3, Theme.key_emptyListPlaceholder, Theme.key_actionBarDefaultArchivedSearchPlaceholder, Theme.key_profile_status, Theme.key_profile_tabText, Theme.key_chat_status);
         colors(ACCENT, Theme.key_profile_tabSelectedText, Theme.key_profile_tabSelectedLine, Theme.key_telegram_color_text, Theme.key_dialogTextLink, Theme.key_dialogButton, Theme.key_chat_inFileProgress, Theme.key_chat_outFileProgress, Theme.key_switchTrackChecked, Theme.key_radioBackgroundChecked);
         colors(LINE, Theme.key_chat_messagePanelShadow);
+        colors(SURFACE, Theme.key_graySection, Theme.key_windowBackgroundUnchecked, Theme.key_windowBackgroundGrayShadow);
+        colors(SECONDARY, Theme.key_graySectionText);
+        colors(PINNED, Theme.key_windowBackgroundChecked);
+        colors(0xffff9aa4, Theme.key_text_RedBold);
     }
 
     private PolygonDesign() {}

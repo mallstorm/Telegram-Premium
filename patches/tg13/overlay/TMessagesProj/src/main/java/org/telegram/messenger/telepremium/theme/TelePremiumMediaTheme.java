@@ -78,7 +78,7 @@ public final class TelePremiumMediaTheme {
 
     // Retain the user's original preset ID so returning to an Activity does not recreate in a loop.
     // This local palette is never installed as the global Telegram/Cloud theme.
-    private static TelePremiumThemePreset polygonMedia(TelePremiumThemePreset saved) {
+    public static TelePremiumThemePreset polygonPresentation(TelePremiumThemePreset saved) {
         int base = PolygonDesign.MEDIA_BASE, surface = PolygonDesign.MEDIA_SURFACE;
         int accent = PolygonDesign.MEDIA_ACCENT, fg = PolygonDesign.MEDIA_PRIMARY, muted = PolygonDesign.MEDIA_SECONDARY;
         return new TelePremiumThemePreset(saved.id, PolygonDesign.BRAND, true,
@@ -90,7 +90,7 @@ public final class TelePremiumMediaTheme {
     public static TelePremiumMediaTheme from(Context context) {
         TelePremiumThemeController.ensureShellTheme(context);
         TelePremiumThemePreset saved = TelePremiumThemeController.getCurrent(context);
-        return new TelePremiumMediaTheme(context, TelePremiumShell.isPolygon() ? polygonMedia(saved) : saved);
+        return new TelePremiumMediaTheme(context, TelePremiumShell.isPolygon() ? polygonPresentation(saved) : saved);
     }
 
     public void applySystemBars(Activity activity) {

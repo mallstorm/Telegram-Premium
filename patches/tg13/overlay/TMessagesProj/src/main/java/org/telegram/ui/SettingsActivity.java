@@ -200,7 +200,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
     public SettingsActivity(Bundle args) {
         super(args);
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        if (!org.telegram.messenger.telepremium.TelePremiumShell.isPolygon() && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             scrollableViewNoiseSuppressor = new DownscaleScrollableNoiseSuppressor();
             iBlur3SourceGlassFrosted = new BlurredBackgroundSourceRenderNode(null);
             iBlur3SourceGlass = new BlurredBackgroundSourceRenderNode(null);
@@ -380,7 +380,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
                 }
             }
         });
-        iBlur3Capture = new ViewGroupPartRenderer(listView, contentView, listView::drawChild);
+        iBlur3Capture = scrollableViewNoiseSuppressor != null ? new ViewGroupPartRenderer(listView, contentView, listView::drawChild) : null;
         listView.addEdgeEffectListener(() -> listView.postOnAnimation(this::blur3_InvalidateBlur));
         contentView.addView(listView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.FILL));
 
@@ -720,7 +720,8 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             items.add(UItem.asShadow(null));
         }
 
-        if (org.telegram.messenger.telepremium.TelePremiumShell.isPolygon() && hasMainTabs) {
+        final boolean polygon = org.telegram.messenger.telepremium.TelePremiumShell.isPolygon();
+        if (polygon && hasMainTabs) {
             items.add(UItem.asHeader(PolygonDesign.BRAND));
             items.add(SettingCell.Factory.of(TP_ITEM_POLYGON_PROFILE, PolygonDesign.SURFACE, PolygonDesign.BASE,
                     R.drawable.settings_account, getString(R.string.MyProfile)));
@@ -737,8 +738,8 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
 
         // TelePremium entry points (Telegram 13 has no side drawer any more).
         items.add(UItem.asShadow(null));
-        items.add(UItem.asHeader(org.telegram.messenger.telepremium.TPStrings.get("TP_SettingsSection", org.telegram.messenger.R.string.TP_SettingsSection)));
-        items.add(SettingCell.Factory.of(TP_ITEM_CENTER, 0xFF14B8A6, 0xFF0E8F84, R.drawable.tp_ic_tune, org.telegram.messenger.telepremium.TPStrings.get("TP_SettingsCenter", org.telegram.messenger.R.string.TP_SettingsCenter), org.telegram.messenger.telepremium.TPStrings.get("TP_SettingsCenterInfo", org.telegram.messenger.R.string.TP_SettingsCenterInfo)));
+        items.add(UItem.asHeader(polygon ? PolygonDesign.BRAND : org.telegram.messenger.telepremium.TPStrings.get("TP_SettingsSection", org.telegram.messenger.R.string.TP_SettingsSection)));
+        items.add(SettingCell.Factory.of(TP_ITEM_CENTER, 0xFF14B8A6, 0xFF0E8F84, R.drawable.tp_ic_tune, polygon ? PolygonDesign.centerTitle() : org.telegram.messenger.telepremium.TPStrings.get("TP_SettingsCenter", org.telegram.messenger.R.string.TP_SettingsCenter), org.telegram.messenger.telepremium.TPStrings.get("TP_SettingsCenterInfo", org.telegram.messenger.R.string.TP_SettingsCenterInfo)));
         items.add(SettingCell.Factory.of(TP_ITEM_CLOUD, IconBackgroundColors.BLUE.top, IconBackgroundColors.BLUE.bottom, R.drawable.tp_ic_cloud, org.telegram.messenger.telepremium.TPStrings.get("TP_SettingsCloud", org.telegram.messenger.R.string.TP_SettingsCloud), org.telegram.messenger.telepremium.TPStrings.get("TP_SettingsCloudInfo", org.telegram.messenger.R.string.TP_SettingsCloudInfo)));
         items.add(SettingCell.Factory.of(TP_ITEM_MEDIA, IconBackgroundColors.RED.top, IconBackgroundColors.RED.bottom, R.drawable.tp_ic_music, org.telegram.messenger.telepremium.TPStrings.get("TP_SettingsMedia", org.telegram.messenger.R.string.TP_SettingsMedia), org.telegram.messenger.telepremium.TPStrings.get("TP_SettingsMediaInfo", org.telegram.messenger.R.string.TP_SettingsMediaInfo)));
         items.add(SettingCell.Factory.of(TP_ITEM_APPEARANCE, IconBackgroundColors.ORANGE.top, IconBackgroundColors.ORANGE.bottom, R.drawable.tp_ic_palette, org.telegram.messenger.telepremium.TPStrings.get("TP_SettingsAppearance", org.telegram.messenger.R.string.TP_SettingsAppearance), org.telegram.messenger.telepremium.TPStrings.get("TP_SettingsAppearanceInfo", org.telegram.messenger.R.string.TP_SettingsAppearanceInfo)));
@@ -753,7 +754,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
 
         // TelePremium: the Telegram Premium / Stars / Business / Gift block is hidden unless enabled
         // in TelePremium settings (it duplicated the TelePremium entry right above it).
-        final boolean tpShowPremium = org.telegram.messenger.telepremium.TelePremiumUiPrefs.showTelegramPremiumBlock();
+        final boolean tpShowPremium = !polygon && org.telegram.messenger.telepremium.TelePremiumUiPrefs.showTelegramPremiumBlock();
         if (tpShowPremium && !getMessagesController().premiumFeaturesBlocked()) {
             items.add(SettingCell.Factory.of(11, 0xFFB659FF, 0xFF617CFF, R.drawable.settings_premium, getString(R.string.TelegramPremium)));
         }
@@ -762,7 +763,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             long balance = c.getBalance().amount;
             items.add(SettingCell.Factory.of(12, 0xFFEFA612, 0xFFE77512, R.drawable.settings_stars, getString(R.string.TelegramStars), null, c.balanceAvailable() && balance > 0 ? StarsIntroActivity.formatStarsAmount(c.getBalance(), 0.85f, ' ') : ""));
         }
-        StarsController.getInstance(currentAccount, true).getBalance();
+        if (!polygon) StarsController.getInstance(currentAccount, true).getBalance();
         if (tpShowPremium && (ApplicationLoader.isBetaBuild() || ApplicationLoader.isStandaloneBuild() || ApplicationLoader.isHuaweiStoreBuild()) || tpShowPremium && (StarsController.getInstance(currentAccount, true).balanceAvailable() && (StarsController.getInstance(currentAccount, true).hasTransactions() || StarsController.getInstance(currentAccount, true).getBalance().positive()))) {
             final StarsController c = StarsController.getTonInstance(currentAccount);
             final long balance = c.getBalance().amount;
@@ -778,11 +779,13 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         if (items.get(items.size() - 1).viewType != UniversalAdapter.VIEW_TYPE_SHADOW)
             items.add(UItem.asShadow(null));
 
-        items.add(UItem.asHeader(getString(R.string.SettingsHelp)));
-        items.add(SettingCell.Factory.of(17, IconBackgroundColors.ORANGE.top, IconBackgroundColors.ORANGE.bottom, R.drawable.settings_ask, getString(R.string.AskAQuestion)));
-        items.add(SettingCell.Factory.of(18, IconBackgroundColors.BLUE_LIGHT.top, IconBackgroundColors.BLUE_LIGHT.bottom, R.drawable.settings_faq, getString(R.string.TelegramFAQ)));
-        items.add(SettingCell.Factory.of(23, IconBackgroundColors.PURPLE.top, IconBackgroundColors.PURPLE.bottom, R.drawable.settings_features, getString(R.string.TelegramFeatures)));
-        items.add(SettingCell.Factory.of(19, IconBackgroundColors.GREEN.top, IconBackgroundColors.GREEN.bottom, R.drawable.settings_policy, getString(R.string.PrivacyPolicy)));
+        if (!polygon) {
+            items.add(UItem.asHeader(getString(R.string.SettingsHelp)));
+            items.add(SettingCell.Factory.of(17, IconBackgroundColors.ORANGE.top, IconBackgroundColors.ORANGE.bottom, R.drawable.settings_ask, getString(R.string.AskAQuestion)));
+            items.add(SettingCell.Factory.of(18, IconBackgroundColors.BLUE_LIGHT.top, IconBackgroundColors.BLUE_LIGHT.bottom, R.drawable.settings_faq, getString(R.string.TelegramFAQ)));
+            items.add(SettingCell.Factory.of(23, IconBackgroundColors.PURPLE.top, IconBackgroundColors.PURPLE.bottom, R.drawable.settings_features, getString(R.string.TelegramFeatures)));
+            items.add(SettingCell.Factory.of(19, IconBackgroundColors.GREEN.top, IconBackgroundColors.GREEN.bottom, R.drawable.settings_policy, getString(R.string.PrivacyPolicy)));
+        }
 
         if (SharedSettings.experimentalSettingsAllowed.get()) {
             items.add(UItem.asShadow(null));
@@ -1036,7 +1039,9 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
                     }
                     break;
             }
-            return formatString(R.string.TelegramVersion, String.format(Locale.US, "v%s (%d)\n%s", pInfo.versionName, code, abi));
+            final String version = String.format(Locale.US, "v%s (%d)\n%s", pInfo.versionName, code, abi);
+            return org.telegram.messenger.telepremium.TelePremiumShell.isPolygon() ? PolygonDesign.BRAND + " " + version
+                    : formatString(R.string.TelegramVersion, version);
         } catch (Exception e) {
             FileLog.e(e);
         }

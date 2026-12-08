@@ -23,6 +23,8 @@ import java.util.Locale;
 public final class TPStrings {
     private static final String RU_ASSET = "telepremium/strings_ru.json";
     private static volatile HashMap<String, String> ru;
+    private static final java.util.regex.Pattern OLD_BRAND = java.util.regex.Pattern.compile(
+            "(?iu)\\b(?:TelePremium|ТелеПремиум|Telegram|Телеграм(?:а|е|ом|у)?)\\b");
 
     private TPStrings() {}
 
@@ -35,13 +37,19 @@ public final class TPStrings {
         try {
             if (isRussian()) {
                 String value = russian(context).get(key);
-                if (value != null) return value;
+                if (value != null) return polygonLabel(value);
             }
-            return context.getString(res);
+            return polygonLabel(context.getString(res));
         } catch (Exception e) {
             FileLog.e(e);
-            return LocaleController.getString(res);
+            return polygonLabel(LocaleController.getString(res));
         }
+    }
+
+    // This path only serves our TP_* resource labels; never rewrite persisted data or URLs.
+    private static String polygonLabel(String value) {
+        if (value == null || !TelePremiumShell.isPolygon() || value.contains("://") || value.contains("@")) return value;
+        return OLD_BRAND.matcher(value).replaceAll("Polygon");
     }
 
     public static String format(String key, int res, Object... args) {

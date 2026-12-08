@@ -52,7 +52,9 @@ final class TelePremiumSettingsUi {
 
     int color(int key) { return fragment.getThemedColor(key); }
 
-    int accent() { return color(Theme.key_featuredStickers_addButton); }
+    private boolean polygon() { return fragment.getResourceProvider() == PolygonDesign.PROVIDER; }
+
+    int accent() { return polygon() ? PolygonDesign.ACCENT : color(Theme.key_featuredStickers_addButton); }
 
     ScrollView createScreen() {
         ScrollView scroll = new ScrollView(context);
@@ -95,9 +97,9 @@ final class TelePremiumSettingsUi {
     /** Colored rounded square with a white glyph. */
     View tile(int icon, int tileColor, int sizeDp) {
         FrameLayout tile = new FrameLayout(context);
-        tile.setBackground(round(tileColor, sizeDp * 0.28f));
+        tile.setBackground(round(polygon() ? PolygonDesign.PINNED : tileColor, sizeDp * 0.28f));
         ImageView glyph = new ImageView(context);
-        glyph.setImageDrawable(tinted(icon, Color.WHITE));
+        glyph.setImageDrawable(tinted(icon, polygon() ? PolygonDesign.ACCENT : Color.WHITE));
         int g = Math.round(sizeDp * 0.55f);
         tile.addView(glyph, new FrameLayout.LayoutParams(dp(g), dp(g), Gravity.CENTER));
         return tile;
@@ -111,7 +113,7 @@ final class TelePremiumSettingsUi {
         hero.setPadding(dp(18), dp(18), dp(18), dp(18));
         GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{accent, Theme.adaptHSV(accent, -0.05f, -0.18f)});
         bg.setCornerRadius(dp(22));
-        hero.setBackground(bg);
+        hero.setBackground(polygon() ? PolygonDesign.gloss(0xff263440, PolygonDesign.BASE, 14) : bg);
         if (icon == 0) {
             ImageView logo = new ImageView(context);
             try {

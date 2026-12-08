@@ -18,12 +18,13 @@ import org.telegram.ui.ActionBar.BaseFragment;
  */
 public class TelePremiumCenterActivity extends BaseFragment {
     private TelePremiumSettingsUi ui;
+    private boolean rendered;
 
     @Override
     public View createView(Context context) {
         actionBar.setBackButtonImage(R.drawable.ic_ab_back);
         actionBar.setAllowOverlayTitle(true);
-        actionBar.setTitle("TelePremium");
+        actionBar.setTitle(poly() ? PolygonDesign.centerTitle() : "TelePremium");
         actionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick() {
             @Override public void onItemClick(int id) { if (id == -1) finishFragment(); }
         });
@@ -36,13 +37,14 @@ public class TelePremiumCenterActivity extends BaseFragment {
     @Override
     public void onResume() {
         super.onResume();
-        if (ui != null && getParentActivity() != null) render(getParentActivity());
+        if (ui != null && getParentActivity() != null && (!poly() || !rendered)) render(getParentActivity());
     }
 
     private void render(Context context) {
+        rendered = true;
         ui.clear();
         String[] heroLines = t("TP_L10N_046", R.string.TP_L10N_046).split("\n", 2);
-        ui.hero(heroLines[0], heroLines.length > 1 ? heroLines[1] : null, "v" + BuildVars.BUILD_VERSION_STRING + " · arm64-v8a", 0);
+        ui.hero(poly() ? PolygonDesign.BRAND : heroLines[0], heroLines.length > 1 ? heroLines[1] : null, "v" + BuildVars.BUILD_VERSION_STRING + " · arm64-v8a", 0);
 
         ui.section(t("TP_L10N_047", R.string.TP_L10N_047));
         ui.row(t("TP_L10N_048", R.string.TP_L10N_048), t("TP_L10N_049", R.string.TP_L10N_049), R.drawable.tp_ic_people, TelePremiumSettingsUi.BLUE, null,
@@ -77,7 +79,7 @@ public class TelePremiumCenterActivity extends BaseFragment {
         ui.row(t("TP_L10N_064", R.string.TP_L10N_064), t("TP_L10N_065", R.string.TP_L10N_065) + TelePremiumUiScale.getScalePercent(context) + "%",
                 R.drawable.tp_ic_text_size, TelePremiumSettingsUi.INDIGO, null, v -> presentFragment(new TelePremiumAppearanceActivity()));
 
-        ui.switchRow(t("TP_C_SHOW_TG_PREMIUM", R.string.TP_C_SHOW_TG_PREMIUM), t("TP_C_SHOW_TG_PREMIUM_SUB", R.string.TP_C_SHOW_TG_PREMIUM_SUB),
+        if (!poly()) ui.switchRow(t("TP_C_SHOW_TG_PREMIUM", R.string.TP_C_SHOW_TG_PREMIUM), t("TP_C_SHOW_TG_PREMIUM_SUB", R.string.TP_C_SHOW_TG_PREMIUM_SUB),
                 R.drawable.tp_ic_star, TelePremiumSettingsUi.PURPLE, org.telegram.messenger.telepremium.TelePremiumUiPrefs.showTelegramPremiumBlock(), true,
                 (b, v) -> org.telegram.messenger.telepremium.TelePremiumUiPrefs.setShowTelegramPremiumBlock(v));
 
@@ -92,10 +94,12 @@ public class TelePremiumCenterActivity extends BaseFragment {
 
         // Preserve every existing Center card position. New feature lives at the end.
         ui.section("AI-инструменты");
-        ui.row("Telegram AI Analyzer", "Сводки групп, публикации и аналитический AI-чат",
+        ui.row(poly() ? (TPStrings.isRussian() ? "Анализ чатов" : "Chat Analyzer") : "Telegram AI Analyzer", "Сводки групп, публикации и аналитический AI-чат",
                 R.drawable.tp_ic_ai, TelePremiumSettingsUi.PURPLE, null,
                 v -> presentFragment(new TelePremiumAnalyzerActivity()));
     }
+
+    private static boolean poly() { return org.telegram.messenger.telepremium.TelePremiumShell.isPolygon(); }
 
     private static String t(String key, int res) { return TPStrings.get(key, res); }
 }
