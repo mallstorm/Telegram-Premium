@@ -2252,7 +2252,7 @@
     {
       "path": "gradle.properties",
       "base_sha256": "a2459546d62c2cb2e97fbb07238d3998a583b6c39440cfe446f3abd327275647",
-      "sha256": "f026bee85081991ee250b152e827db557547b0ef8307f04ec63442d6fd3aa15d"
+      "sha256": "dac511ba6b06511b31a18441c4212640cc5d0a29b7a302e328d58664e376e0c7"
     },
     {
       "path": "settings.gradle",
