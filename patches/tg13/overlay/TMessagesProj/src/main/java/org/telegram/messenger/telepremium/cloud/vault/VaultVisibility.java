@@ -101,6 +101,14 @@ public final class VaultVisibility {
                     && n.state != CloudNode.STATE_DELETED && !session.isUnlocked(n.id);
         }
 
+        /** Folder unlock is local navigation permission, not permission to index its contents. */
+        public <T extends CloudNode> List<T> filterPublic(List<T> in) {
+            if (!anyLock) return in;
+            List<T> out = new ArrayList<>(in.size());
+            for (T n : in) if (!isProtected(n)) out.add(n);
+            return out;
+        }
+
         public <T extends CloudNode> List<T> filter(List<T> in) {
             if (!anyLock) return in;
             List<T> out = new ArrayList<>(in.size());
