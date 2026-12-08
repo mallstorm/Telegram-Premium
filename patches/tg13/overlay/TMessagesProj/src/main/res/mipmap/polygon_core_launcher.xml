@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape>
+            <solid android:color="@color/polygon_core_launcher_background" />
+            <corners android:radius="22dp" />
+            <size android:width="96dp" android:height="96dp" />
+        </shape>
+    </item>
+    <item android:drawable="@drawable/polygon_core_adaptive_mark" />
+</layer-list>

@@ -72,3 +72,7 @@ if errors:
         print(f"::error::{error}")
     sys.exit(1)
 print(f"TelePremium 13.x tree verified: {len(manifest['files'])} overlay files, arm64-v8a only, 10 accounts")
+
+# Keep the third-shell contrast and integration checks on both Source Check and release CI.
+import subprocess
+subprocess.run([sys.executable, str(ROOT / "scripts/verify_polygon.py")], check=True)

@@ -39,7 +39,9 @@ public class TelePremiumCloudUnlockActivity extends BaseFragment {
 
     @Override
     public View createView(Context context) {
-        TelePremiumThemePreset theme = TelePremiumThemeController.getCurrent(context);
+        TelePremiumThemePreset saved = TelePremiumThemeController.getCurrent(context);
+        TelePremiumThemePreset theme = getResourceProvider() == PolygonDesign.PROVIDER
+                ? org.telegram.messenger.telepremium.theme.TelePremiumMediaTheme.polygonPresentation(saved) : saved;
         boolean hasPattern = TelePremiumCloudSecurityStore.hasPattern(context);
         boolean biometric = TelePremiumCloudSecurityStore.isBiometricEnabled(context) && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P;
 

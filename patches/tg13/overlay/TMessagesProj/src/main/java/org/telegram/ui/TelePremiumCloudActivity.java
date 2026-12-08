@@ -169,10 +169,13 @@ public class TelePremiumCloudActivity extends BaseFragment implements Notificati
             }
         });
 
-        visualTheme = TelePremiumThemeController.getCurrent(context);
+        final boolean polygon = getResourceProvider() == PolygonDesign.PROVIDER;
+        final TelePremiumThemePreset savedTheme = TelePremiumThemeController.getCurrent(context);
+        visualTheme = polygon ? org.telegram.messenger.telepremium.theme.TelePremiumMediaTheme.polygonPresentation(savedTheme) : savedTheme;
         FrameLayout root = new FrameLayout(context);
         if (mainTabBack != null) root.setPadding(0,0,0,AndroidUtilities.dp(DialogsActivity.MAIN_TABS_HEIGHT_WITH_MARGINS));
-        root.setBackground(TelePremiumThemeArtwork.cloudBackground(context));
+        if (polygon) root.setBackgroundColor(PolygonDesign.SURFACE);
+        else root.setBackground(TelePremiumThemeArtwork.cloudBackground(context));
         LinearLayout page = new LinearLayout(context);
         page.setOrientation(LinearLayout.VERTICAL);
         root.addView(page, new FrameLayout.LayoutParams(-1, -1));
@@ -193,7 +196,9 @@ public class TelePremiumCloudActivity extends BaseFragment implements Notificati
         search.setSingleLine(true);
         search.setTextSize(16);
         search.setHint(org.telegram.messenger.telepremium.TPStrings.get("TP_L10N_070", org.telegram.messenger.R.string.TP_L10N_070));
-        search.setCompoundDrawablesWithIntrinsicBounds(R.drawable.msg_search, 0, 0, 0);
+        search.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.msg_search, 0, 0, 0);
+        final int iconTint = polygon ? PolygonDesign.SECONDARY : visualTheme.textSecondary;
+        search.setCompoundDrawableTintList(android.content.res.ColorStateList.valueOf(iconTint));
         search.setCompoundDrawablePadding(AndroidUtilities.dp(12));
         search.setPadding(AndroidUtilities.dp(16), 0, AndroidUtilities.dp(16), 0);
         search.setTextColor(visualTheme.textPrimary);
@@ -224,6 +229,7 @@ public class TelePremiumCloudActivity extends BaseFragment implements Notificati
         accountBar.setPadding(AndroidUtilities.dp(10), AndroidUtilities.dp(7), AndroidUtilities.dp(10), AndroidUtilities.dp(7));
         accounts.addView(accountBar, new HorizontalScrollView.LayoutParams(-2, -1));
         page.addView(accounts, new LinearLayout.LayoutParams(-1, AndroidUtilities.dp(72)));
+        if (!"root".equals(folderId)) accounts.setVisibility(View.GONE);
 
         TextView add = new TextView(context);
         addButton = add;
@@ -739,8 +745,9 @@ public class TelePremiumCloudActivity extends BaseFragment implements Notificati
         card.setOrientation(LinearLayout.HORIZONTAL);
         card.setGravity(Gravity.CENTER_VERTICAL);
         card.setPadding(AndroidUtilities.dp(8), AndroidUtilities.dp(8), AndroidUtilities.dp(6), AndroidUtilities.dp(8));
-        card.setBackground(outlinedCard());
-        ImageView badge = new ImageView(context); badge.setImageResource(icon); badge.setPadding(AndroidUtilities.dp(10),AndroidUtilities.dp(10),AndroidUtilities.dp(10),AndroidUtilities.dp(10)); badge.setBackground(roundRect(bg, 11));
+        card.setBackground(getResourceProvider() == PolygonDesign.PROVIDER ? PolygonDesign.row(visualTheme.surfaceElevated, 12) : outlinedCard());
+        ImageView badge = new ImageView(context); badge.setImageResource(icon); badge.setPadding(AndroidUtilities.dp(10),AndroidUtilities.dp(10),AndroidUtilities.dp(10),AndroidUtilities.dp(10)); badge.setBackground(roundRect(getResourceProvider() == PolygonDesign.PROVIDER ? PolygonDesign.PINNED : bg, 11));
+        if (getResourceProvider() == PolygonDesign.PROVIDER) badge.setColorFilter(PolygonDesign.ACCENT);
         card.addView(badge, new LinearLayout.LayoutParams(AndroidUtilities.dp(42), AndroidUtilities.dp(42)));
         LinearLayout text = new LinearLayout(context); text.setOrientation(LinearLayout.VERTICAL); text.setPadding(AndroidUtilities.dp(8),0,0,0);
         TextView name = label(title, 13, true); name.setSingleLine(true);
@@ -797,7 +804,7 @@ public class TelePremiumCloudActivity extends BaseFragment implements Notificati
         card.setOrientation(LinearLayout.HORIZONTAL);
         card.setGravity(Gravity.CENTER_VERTICAL);
         card.setPadding(AndroidUtilities.dp(8), AndroidUtilities.dp(8), AndroidUtilities.dp(2), AndroidUtilities.dp(8));
-        card.setBackground(outlinedCard());
+        card.setBackground(getResourceProvider() == PolygonDesign.PROVIDER ? PolygonDesign.row(visualTheme.surfaceElevated, 12) : outlinedCard());
         ImageView badge = new ImageView(context);
         badge.setImageResource(R.drawable.tp_cloud_folder);
         badge.setPadding(AndroidUtilities.dp(10), AndroidUtilities.dp(10), AndroidUtilities.dp(10), AndroidUtilities.dp(10));
@@ -812,7 +819,10 @@ public class TelePremiumCloudActivity extends BaseFragment implements Notificati
         TextView name = label((hasLock ? (closedLock ? "🔒" : "🔓") : "") + shownName, 13, true);
         name.setSingleLine(true);
         name.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        TextView value = label(closedLock ? "Закрыта" : compactCount(TelePremiumCloudManager.getInstance(item.account).countFiles(item.node.id)), 12, false);
+        String summary = closedLock ? "Закрыта" : item.node.lock != null
+                || TelePremiumCloudManager.getInstance(item.account).isProtected(item.node) ? ""
+                : compactCount(TelePremiumCloudManager.getInstance(item.account).countFiles(item.node.id));
+        TextView value = label(summary, 12, false);
         value.setSingleLine(true);
         value.setTextColor(getThemedColor(Theme.key_windowBackgroundWhiteGrayText));
         text.addView(name);
@@ -902,6 +912,14 @@ public class TelePremiumCloudActivity extends BaseFragment implements Notificati
     }
 
     private void openNode(AccountNode item) {
+        if (item.node.type == CloudNode.TYPE_FILE) {
+            TelePremiumCloudManager current = TelePremiumCloudManager.getInstance(item.account);
+            CloudNode node = current.findNodeById(item.node.id);
+            boolean allowed = node != null && node.state == CloudNode.STATE_ACTIVE &&
+                    ("root".equals(folderId) ? current.view().publiclyVisible(node)
+                            : folderId.equals(node.parentId) && current.isVisible(node));
+            if (!allowed) { renderBody(); return; }
+        }
         if (item.node.type == CloudNode.TYPE_FILE && !TelePremiumCloudAccessGate.canExposeNode(context, item.node)) {
             String protectedCategory = TelePremiumCloudSecurityStore.categoryForNode(item.node);
             TelePremiumCloudAccessGate.openCategory(this, item.account, protectedCategory, () -> openNode(item));
@@ -1265,8 +1283,23 @@ public class TelePremiumCloudActivity extends BaseFragment implements Notificati
 
     private List<AccountNode> collectNodes(){ArrayList<AccountNode> out=new ArrayList<>();if(selectedAccount>=0){TelePremiumCloudManager m=TelePremiumCloudManager.getInstance(selectedAccount);for(CloudNode n:m.children(folderId,false))if(n.type==CloudNode.TYPE_FOLDER||TelePremiumCloudAccessGate.canExposeNode(context,n))out.add(new AccountNode(selectedAccount,n));}else for(int a:activatedAccounts()){TelePremiumCloudManager m=TelePremiumCloudManager.getInstance(a);for(CloudNode n:m.children("root",false))if(n.type==CloudNode.TYPE_FOLDER||TelePremiumCloudAccessGate.canExposeNode(context,n))out.add(new AccountNode(a,n));}return out;}
     private List<AccountNode> collectFolders(){ArrayList<AccountNode> out=new ArrayList<>();for(AccountNode item:collectNodes())if(item.node.type==CloudNode.TYPE_FOLDER)out.add(item);return out;}
-    private List<AccountNode> collectSearchNodes(String query){ArrayList<AccountNode> out=new ArrayList<>();List<Integer> accounts=selectedAccount>=0?Collections.singletonList(selectedAccount):activatedAccounts();for(int a:accounts)for(CloudNode n:TelePremiumCloudManager.getInstance(a).search(query))if(n.type==CloudNode.TYPE_FOLDER||TelePremiumCloudAccessGate.canExposeNode(context,n))out.add(new AccountNode(a,n));Collections.sort(out,(x,y)->Long.compare(y.node.modifiedAt,x.node.modifiedAt));return out;}
-    private List<AccountNode> collectCategoryNodes(String kind){ArrayList<AccountNode> out=new ArrayList<>();List<Integer> accounts=selectedAccount>=0?Collections.singletonList(selectedAccount):activatedAccounts();for(int a:accounts){TelePremiumCloudManager m=TelePremiumCloudManager.getInstance(a);List<CloudNode> nodes="all".equals(kind)?m.allFiles():"trash".equals(kind)?m.trashItems():"favorites".equals(kind)?m.favorites():m.category(kind);for(CloudNode n:nodes)if(n.type==CloudNode.TYPE_FOLDER||TelePremiumCloudAccessGate.canExposeNode(context,n))out.add(new AccountNode(a,n));}return out;}
+    private List<AccountNode> collectSearchNodes(String query) {
+        ArrayList<AccountNode> out = new ArrayList<>();
+        if (!"root".equals(folderId)) {
+            String term = query.toLowerCase(java.util.Locale.ROOT);
+            for (AccountNode item : collectNodes())
+                if (item.node.name != null && item.node.name.toLowerCase(java.util.Locale.ROOT).contains(term)) out.add(item);
+        } else {
+            List<Integer> accounts = selectedAccount >= 0 ? Collections.singletonList(selectedAccount) : activatedAccounts();
+            for (int account : accounts)
+                for (CloudNode n : TelePremiumCloudManager.getInstance(account).search(query))
+                    if (n.type == CloudNode.TYPE_FOLDER || TelePremiumCloudAccessGate.canExposeNode(context, n))
+                        out.add(new AccountNode(account, n));
+        }
+        out.sort((a, b) -> Long.compare(b.node.modifiedAt, a.node.modifiedAt));
+        return out;
+    }
+    private List<AccountNode> collectCategoryNodes(String kind){ArrayList<AccountNode> out=new ArrayList<>();List<Integer> accounts=selectedAccount>=0?Collections.singletonList(selectedAccount):activatedAccounts();for(int a:accounts){TelePremiumCloudManager m=TelePremiumCloudManager.getInstance(a);List<CloudNode> nodes="all".equals(kind)?m.allFiles():"trash".equals(kind)?m.publicTrashItems():"favorites".equals(kind)?m.favorites():m.category(kind);for(CloudNode n:nodes)if(n.type==CloudNode.TYPE_FOLDER||TelePremiumCloudAccessGate.canExposeNode(context,n))out.add(new AccountNode(a,n));}return out;}
     private BackupImageView accountAvatar(int account,int size){TLRPC.User user=UserConfig.getInstance(account).getCurrentUser();BackupImageView avatar=new BackupImageView(context);avatar.setRoundRadius(AndroidUtilities.dp(Math.max(7,size/5)));avatar.getImageReceiver().setCurrentAccount(account);AvatarDrawable placeholder=new AvatarDrawable();if(user!=null){placeholder.setInfo(user);avatar.setForUserOrChat(user,placeholder);}else{placeholder.setInfo(account,org.telegram.messenger.telepremium.TPStrings.get("TP_L10N_002", org.telegram.messenger.R.string.TP_L10N_002)+(account+1),null);avatar.setImageDrawable(placeholder);}avatar.setContentDescription(accountName(account));return avatar;}
     private List<Integer> activatedAccounts(){ArrayList<Integer> out=new ArrayList<>();for(int a=0;a<UserConfig.MAX_ACCOUNT_COUNT;a++)if(UserConfig.getInstance(a).isClientActivated())out.add(a);return out;}
     private String accountName(int account){TLRPC.User u=UserConfig.getInstance(account).getCurrentUser();return u==null?org.telegram.messenger.telepremium.TPStrings.get("TP_L10N_002", org.telegram.messenger.R.string.TP_L10N_002)+(account+1):UserObject.getFirstName(u);}

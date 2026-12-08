@@ -180,6 +180,56 @@ public class IndexRuntimeTest {
   check(migrated.size()==1&&migrated.get(0)==null&&renamed.name.startsWith("Image_1.")&&SendMessagesHelper.sends==1,"bootstrap shortens a generic old image name with one encrypted catalog commit");
   check(renamed.originalName.equals(generic.name)&&renamed.telegramDocumentId==2000&&renamed.sha256.equals("b".repeat(64)),"existing file normalization changes metadata without touching payload identity");
   ConnectionsManager.history.messages.add(index(manager.getSnapshot(),TelePremiumVaultKeyManager.key,21));int renamedSends=SendMessagesHelper.sends;manager.bootstrap(e->error=e);check(error==null&&SendMessagesHelper.sends==renamedSends,"a later bootstrap does not repeatedly rename or publish the same image");
+  CloudSnapshot scoped=manager.getSnapshot();
+  renamed=scoped.nodes.stream().filter(n->n.type==CloudNode.TYPE_FILE).findFirst().orElseThrow();
+  CloudNode folder=CloudNode.folder("root","private folder");folder.lock=VaultFolderLock.seal("test-secret".toCharArray(),folder.id,TelePremiumVaultKeyManager.key,VaultFolderLock.newFolderKey()).encode();scoped.nodes.add(folder);
+  CloudNode publicFolder=CloudNode.folder("root","public folder");scoped.nodes.add(publicFolder);
+  CloudNode otherLock=CloudNode.folder(folder.id,"nested private folder");otherLock.lock=VaultFolderLock.seal("test-secret".toCharArray(),otherLock.id,TelePremiumVaultKeyManager.key,VaultFolderLock.newFolderKey()).encode();scoped.nodes.add(otherLock);
+  for(int i=0;i<3;i++){CloudNode n=CloudNode.file(folder.id,"private photo "+i+".jpg","image/jpeg",100,null);n.keyRef=folder.id;n.favorite=true;scoped.nodes.add(n);}
+  CloudNode nested=CloudNode.file(otherLock.id,"nested private.jpg","image/jpeg",100,null);scoped.nodes.add(nested);
+  for(int i=0;i<33;i++)scoped.nodes.add(CloudNode.file(publicFolder.id,"public photo "+i+".jpg","image/jpeg",100,null));
+  CloudNode apk=CloudNode.file(publicFolder.id,"test.apk","application/vnd.android.package-archive",100,null);scoped.nodes.add(apk);
+  // Use the existing root image as a deleted private item to exercise public trash.
+  renamed.parentId=folder.id;renamed.state=CloudNode.STATE_TRASHED;
+  var keys=VaultFolderSession.shared();keys.lockAll();
+  check(manager.children(folder.id,false).isEmpty(),"closed folder has no navigable file rows");
+  check(manager.category("images").size()==33&&manager.allFiles().size()==34,"root filters show only public photos and public APK before unlock");
+  keys.put(folder.id,new byte[VaultFolderLock.KEY_BYTES],60_000L);
+  check(manager.children(folder.id,false).stream().filter(n->n.type==CloudNode.TYPE_FILE).count()==3,"unlock shows three files inside their own folder");
+  check(manager.children(otherLock.id,false).isEmpty(),"unlocking a parent does not unlock another protected folder");
+  check(manager.category("images").size()==33&&manager.allFiles().size()==34&&manager.category("apk").size()==1,"unlock must not change root filter counts");
+  check(manager.search("private photo").isEmpty()&&manager.favorites().isEmpty(),"root search and favorites never expose protected files");
+  check(manager.trashItems().contains(renamed)&&manager.publicTrashItems().isEmpty(),"internal trash may see an unlocked record but public trash never does");
+  check(manager.countFiles(folder.id)==0&&manager.countFiles(publicFolder.id)==34,"folder summaries never leak private files after unlock");
+  keys.put(otherLock.id,new byte[VaultFolderLock.KEY_BYTES],60_000L);
+  check(manager.children(otherLock.id,false).contains(nested)&&!manager.category("images").contains(nested),"ancestor-based protection works even without keyRef");
+  CloudNode transit=CloudNode.file(publicFolder.id,"still encrypted.jpg","image/jpeg",100,null);transit.keyRef=folder.id;scoped.nodes.add(transit);
+  check(!manager.category("images").contains(transit)&&!manager.allFiles().contains(transit),"a moved file is excluded from root views until re-keyed");
+  check(VaultLockTree.requireUploadKeyRef(scoped.nodes,"root")==null,"root selects its own master encryption domain");
+  check(folder.id.equals(VaultLockTree.requireUploadKeyRef(scoped.nodes,folder.id)),"upload inside closed/open lock cannot fall back to master-key routing");
+  check(otherLock.id.equals(VaultLockTree.requireUploadKeyRef(scoped.nodes,otherLock.id)),"nested uploads use the nearest lock");
+  CloudNode pendingWrong=CloudNode.file("root","file.jpg","image/jpeg",100,null);
+  check(!VaultLockTree.sameUploadDestination(pendingWrong,folder.id,folder.id),"public upload receipt cannot resume inside a private folder");
+  pendingWrong.parentId=folder.id;
+  check(!VaultLockTree.sameUploadDestination(pendingWrong,folder.id,folder.id),"same folder, different encryption domain cannot resume");
+  pendingWrong.keyRef=folder.id;
+  check(VaultLockTree.sameUploadDestination(pendingWrong,folder.id,folder.id),"same folder and same domain can resume");
+  try{VaultLockTree.requireUploadKeyRef(scoped.nodes,"missing");throw new AssertionError("unknown upload folder accepted");}
+  catch(IllegalStateException expected){check(true,"unknown upload folder is rejected");}
+  folder.lockOff=true;
+  try{VaultLockTree.requireUploadKeyRef(scoped.nodes,folder.id);throw new AssertionError("folder transition accepted");}
+  catch(IllegalStateException expected){check(true,"lock transition cannot publish a master-encrypted import");}
+  folder.lockOff=false;
+  CloudNode weak=CloudNode.file(folder.id,"weak.jpg","image/jpeg",100,null);weak.encryptionVersion=1;
+  var rejected=new ArrayList<String>();manager.addFile(weak,rejected::add);
+  check(rejected.size()==1&&rejected.get(0)!=null&&manager.findNodeById(weak.id)==null,"catalog refuses master-key upload to a locked folder");
+  CloudNode wrongRoot=CloudNode.file("root","wrong.jpg","image/jpeg",100,null);wrongRoot.keyRef=folder.id;wrongRoot.encryptionVersion=1;
+  rejected.clear();manager.addFile(wrongRoot,rejected::add);
+  check(rejected.size()==1&&rejected.get(0)!=null&&manager.findNodeById(wrongRoot.id)==null,"catalog refuses folder-key upload to root");
+  CloudNode orphan=CloudNode.file("missing","orphan.jpg","image/jpeg",100,null);scoped.nodes.add(orphan);
+  check(!manager.category("images").contains(orphan)&&manager.search("orphan").isEmpty(),"unverified ancestry cannot enter global views");
+  keys.lockAll();
+  check(manager.children(folder.id,false).isEmpty()&&manager.category("images").size()==33,"relocking removes local rows without changing public results");
   store=reset();var staleStore=store;var late=new ArrayList<String>();store.save(snapshot(1),late::add);
   long oldEpoch=TelePremiumCloudResetState.epoch();String resetId=java.util.UUID.randomUUID().toString();
   TelePremiumCloudResetState.begin(resetId,"test");TelePremiumCloudResetState.save(resetId,"clearing","test",false);TelePremiumCloudResetState.save(resetId,"creating","test",true);TelePremiumCloudResetState.complete(resetId);

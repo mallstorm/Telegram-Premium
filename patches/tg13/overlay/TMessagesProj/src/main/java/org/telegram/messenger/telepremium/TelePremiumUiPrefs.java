@@ -13,13 +13,26 @@ public final class TelePremiumUiPrefs {
         return ApplicationLoader.applicationContext.getSharedPreferences("telepremium_ui", Context.MODE_PRIVATE);
     }
 
-    /** Classic Telegram 11.x is the default shell; Telegram 13.1.1 remains the engine. */
+    /** Preserve Classic/Modern users' existing choice until they explicitly pick a mode. */
+    public static TelePremiumDesign design() {
+        SharedPreferences current = prefs();
+        return TelePremiumDesign.resolve(current.getString("shell_design", null),
+                current.getBoolean("classic_ui_11x_enabled", true));
+    }
+
     public static boolean classicUiEnabled() {
-        return prefs().getBoolean("classic_ui_11x_enabled", true);
+        return design() == TelePremiumDesign.CLASSIC;
+    }
+
+    public static boolean setDesign(TelePremiumDesign design) {
+        return prefs().edit()
+                .putString("shell_design", design.key)
+                .putBoolean("classic_ui_11x_enabled", design == TelePremiumDesign.CLASSIC)
+                .commit();
     }
 
     public static void setClassicUiEnabled(boolean enabled) {
-        prefs().edit().putBoolean("classic_ui_11x_enabled", enabled).commit();
+        setDesign(enabled ? TelePremiumDesign.CLASSIC : TelePremiumDesign.MODERN);
     }
 
     /** Telegram Premium / Stars / Business / Gift rows in Settings (off: they duplicated TelePremium). */

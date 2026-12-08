@@ -9,16 +9,19 @@ import android.view.View;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import android.widget.ScrollView;
+import android.widget.Toast;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.R;
 import org.telegram.messenger.telepremium.TPStrings;
+import org.telegram.messenger.telepremium.TelePremiumDesign;
 import org.telegram.messenger.telepremium.TelePremiumShell;
 import org.telegram.ui.ActionBar.ActionBar;
 import org.telegram.ui.ActionBar.BaseFragment;
 import org.telegram.ui.ActionBar.Theme;
 
-/** Picker for the two application shells; both run on the same Telegram 13.1.1 engine and theme. */
+/** Picker for all native shells over the same account and message engine. */
 public final class TelePremiumInterfaceModeActivity extends BaseFragment {
     @Override
     public View createView(Context context) {
@@ -35,18 +38,25 @@ public final class TelePremiumInterfaceModeActivity extends BaseFragment {
         body.setOrientation(LinearLayout.VERTICAL);
         body.setBackgroundColor(getThemedColor(Theme.key_windowBackgroundGray));
         TextView explanation = new TextView(context);
-        explanation.setText(TPStrings.get("TP_ShellExplain", R.string.TP_ShellExplain));
+        explanation.setText(TelePremiumShell.isPolygon()
+                ? (TPStrings.isRussian() ? "Меняется только оформление. Аккаунты, чаты, Облако и настройки сохраняются."
+                    : "Only the interface changes. Accounts, chats, Cloud and settings stay the same.")
+                : TPStrings.get("TP_ShellExplain", R.string.TP_ShellExplain));
         explanation.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
         explanation.setTextColor(getThemedColor(Theme.key_windowBackgroundWhiteGrayText4));
         explanation.setPadding(dp(21), dp(18), dp(21), dp(18));
         body.addView(explanation);
-        addChoice(body, context, TPStrings.get("TP_ShellClassic", R.string.TP_ShellClassic),
-                TPStrings.get("TP_ShellClassicInfo", R.string.TP_ShellClassicInfo), true);
-        addChoice(body, context, TPStrings.get("TP_ShellModern", R.string.TP_ShellModern),
-                TPStrings.get("TP_ShellModernInfo", R.string.TP_ShellModernInfo), false);
-        FrameLayout root = new FrameLayout(context);
+        final boolean polygon = TelePremiumShell.isPolygon();
+        addChoice(body, context, polygon ? (TPStrings.isRussian() ? "Классический" : "Classic") : TPStrings.get("TP_ShellClassic", R.string.TP_ShellClassic),
+                TPStrings.get("TP_ShellClassicInfo", R.string.TP_ShellClassicInfo), TelePremiumDesign.CLASSIC);
+        addChoice(body, context, polygon ? (TPStrings.isRussian() ? "Современный" : "Modern") : TPStrings.get("TP_ShellModern", R.string.TP_ShellModern),
+                TPStrings.get("TP_ShellModernInfo", R.string.TP_ShellModernInfo), TelePremiumDesign.MODERN);
+        addChoice(body, context, TPStrings.get("TP_ShellPolygon", R.string.TP_ShellPolygon),
+                TPStrings.get("TP_ShellPolygonInfo", R.string.TP_ShellPolygonInfo), TelePremiumDesign.POLYGON);
+        ScrollView root = new ScrollView(context);
+        root.setFillViewport(true);
         root.setBackgroundColor(getThemedColor(Theme.key_windowBackgroundGray));
-        root.addView(body, new FrameLayout.LayoutParams(-1, -2));
+        root.addView(body, new ScrollView.LayoutParams(-1, -2));
         fragmentView = root;
         return fragmentView;
     }
@@ -87,11 +97,12 @@ public final class TelePremiumInterfaceModeActivity extends BaseFragment {
         }
     }
 
-    private void addChoice(LinearLayout body, Context context, String title, String subtitle, boolean classic) {
+    private void addChoice(LinearLayout body, Context context, String title, String subtitle, TelePremiumDesign design) {
         LinearLayout cell = new LinearLayout(context);
         cell.setGravity(Gravity.CENTER_VERTICAL);
         cell.setPadding(dp(21), dp(14), dp(21), dp(14));
-        cell.setBackground(Theme.getSelectorDrawable(true));
+        final boolean polygon = TelePremiumShell.isPolygon();
+        if (!polygon) cell.setBackground(Theme.getSelectorDrawable(true));
         LinearLayout texts = new LinearLayout(context);
         texts.setOrientation(LinearLayout.VERTICAL);
         TextView heading = new TextView(context);
@@ -107,19 +118,32 @@ public final class TelePremiumInterfaceModeActivity extends BaseFragment {
         texts.addView(desc);
         cell.addView(texts, new LinearLayout.LayoutParams(0, -2, 1));
         Radio radio = new Radio(context);
-        radio.setChecked(TelePremiumShell.isClassic() == classic);
+        radio.setChecked(TelePremiumShell.design() == design);
         cell.addView(radio);
         FrameLayout holder = new FrameLayout(context);
-        holder.setBackgroundColor(getThemedColor(Theme.key_windowBackgroundWhite));
+        if (polygon) {
+            holder.setBackground(PolygonDesign.row(TelePremiumShell.design() == design
+                    ? PolygonDesign.PINNED : PolygonDesign.BASE, 12));
+        } else {
+            holder.setBackgroundColor(getThemedColor(Theme.key_windowBackgroundWhite));
+        }
         holder.addView(cell, new FrameLayout.LayoutParams(-1, -2));
+        holder.setFocusable(true);
+        holder.setContentDescription(title + ". " + subtitle);
+        holder.setSelected(TelePremiumShell.design() == design);
         holder.setOnClickListener(v -> {
-            if (TelePremiumShell.isClassic() == classic) return;
-            radio.setChecked(true);
-            TelePremiumShell.switchTo(getParentActivity(), classic);
+            if (TelePremiumShell.design() == design) return;
+            if (TelePremiumShell.switchTo(getParentActivity(), design)) {
+                for (int i = 0; i < body.getChildCount(); i++) body.getChildAt(i).setEnabled(false);
+            } else {
+                Toast.makeText(context, TPStrings.get("TP_ShellSaveError", R.string.TP_ShellSaveError), Toast.LENGTH_SHORT).show();
+            }
         });
         cell.setClickable(false);
+        cell.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
-        lp.bottomMargin = dp(1);
+        if (polygon) lp.setMargins(dp(12), 0, dp(12), dp(7));
+        else lp.bottomMargin = dp(1);
         body.addView(holder, lp);
     }
 }

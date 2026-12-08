@@ -17,6 +17,7 @@ import android.widget.TextView;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.NotificationCenter;
+import org.telegram.messenger.telepremium.TelePremiumShell;
 import org.telegram.ui.ActionBar.Theme;
 
 import java.io.File;
@@ -28,6 +29,10 @@ public final class TelePremiumThemeController {
 
     public static TelePremiumThemePreset getCurrent(Context context) {
         return TelePremiumThemeRegistry.get(TelePremiumThemeIconRegistry.getCurrentThemeId(context));
+    }
+
+    public static TelePremiumThemePreset getPresentation(Context context) {
+        return TelePremiumShell.isPolygon() ? TelePremiumThemeResources.POLYGON : getCurrent(context);
     }
 
     public static void applySavedTheme(Context context, boolean recreate) {
@@ -44,7 +49,7 @@ public final class TelePremiumThemeController {
         String id = TelePremiumThemeStore.getThemeId(context, TelePremiumThemeRegistry.DEFAULT_THEME);
         Theme.ThemeInfo active = Theme.getActiveTheme();
         String key = active == null ? null : active.getKey();
-        if (key == null || !key.startsWith(THEME_KEY_PREFIX) || !key.contains(id)) {
+        if (key == null || !key.equals(activeThemeName(id))) {
             applyTheme(context, id, false);
         } else {
             applySystemBars(context, TelePremiumThemeRegistry.get(id));
@@ -53,6 +58,12 @@ public final class TelePremiumThemeController {
     }
 
     private static final String THEME_KEY_PREFIX = "TelePremium_";
+    private static final String POLYGON_THEME_KEY = THEME_KEY_PREFIX + "Polygon_v2_";
+
+    private static String activeThemeName(String presetId) {
+        return (TelePremiumShell.isPolygon() ? POLYGON_THEME_KEY : THEME_KEY_PREFIX) + presetId + ".attheme";
+    }
+
     private static boolean guardInstalled;
     private static boolean guardBusy;
 
@@ -60,7 +71,8 @@ public final class TelePremiumThemeController {
         if (id != NotificationCenter.didSetNewTheme || guardBusy) return;
         Theme.ThemeInfo active = Theme.getActiveTheme();
         String key = active == null ? null : active.getKey();
-        if (key != null && key.startsWith(THEME_KEY_PREFIX)) return;
+        String savedId = TelePremiumThemeStore.getThemeId(ApplicationLoader.applicationContext, TelePremiumThemeRegistry.DEFAULT_THEME);
+        if (key != null && key.equals(activeThemeName(savedId))) return;
         guardBusy = true;
         AndroidUtilities.runOnUIThread(() -> {
             try {
@@ -91,8 +103,10 @@ public final class TelePremiumThemeController {
         try {
             File dir = new File(ApplicationLoader.getFilesDirFixed(), "telepremium/themes");
             if (!dir.exists() && !dir.mkdirs()) return false;
-            File file = new File(dir, preset.id + ".attheme");
-            byte[] data = TelePremiumThemeResources.buildAttheme(context, preset).getBytes(StandardCharsets.UTF_8);
+            String themeName = activeThemeName(preset.id);
+            boolean polygon = TelePremiumShell.isPolygon();
+            File file = new File(dir, (polygon ? "polygon-v2-" : "") + preset.id + ".attheme");
+            byte[] data = TelePremiumThemeResources.buildAttheme(context, preset, polygon).getBytes(StandardCharsets.UTF_8);
             try (FileOutputStream out = new FileOutputStream(file, false)) {
                 out.write(data);
             }
@@ -102,7 +116,7 @@ public final class TelePremiumThemeController {
             disableAutoNight();
             Theme.ThemeInfo before = Theme.getActiveTheme();
             Theme.OverrideWallpaperInfo carry = before == null ? null : before.overrideWallpaper;
-            Theme.ThemeInfo applied = Theme.applyThemeFile(file, "TelePremium_" + preset.id, null, false);
+            Theme.ThemeInfo applied = Theme.applyThemeFile(file, themeName, null, false);
             if (applied == null) return false;
             // Day and night are the same theme: any stock day/night switch lands on this preset again.
             try { Theme.setCurrentNightTheme(applied); } catch (Throwable ignore) {}
@@ -143,22 +157,26 @@ public final class TelePremiumThemeController {
 
     public static void showQuickThemeSelector(Context context, View anchor, Runnable onApplied) {
         final TelePremiumThemePreset current = getCurrent(context);
+        final boolean polygon = TelePremiumShell.isPolygon();
+        final int background = polygon ? Theme.getColor(Theme.key_dialogBackground) : current.surfaceElevated;
+        final int text = polygon ? Theme.getColor(Theme.key_dialogTextBlack) : current.textPrimary;
+        final int accent = polygon ? Theme.getColor(Theme.key_dialogButton) : current.accent;
         LinearLayout root = new LinearLayout(context);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(AndroidUtilities.dp(12), AndroidUtilities.dp(10), AndroidUtilities.dp(12), AndroidUtilities.dp(10));
-        root.setBackgroundColor(current.surfaceElevated);
+        root.setBackgroundColor(background);
 
         TextView title = new TextView(context);
         title.setText("Оформление · " + current.displayName);
         title.setTextSize(15);
-        title.setTextColor(current.textPrimary);
+        title.setTextColor(text);
         title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
         title.setPadding(AndroidUtilities.dp(6), 0, 0, AndroidUtilities.dp(8));
         root.addView(title, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         PopupWindow popup = new PopupWindow(root, AndroidUtilities.dp(340), ViewGroup.LayoutParams.WRAP_CONTENT, true);
         popup.setOutsideTouchable(true);
-        popup.setBackgroundDrawable(new ColorDrawable(current.surfaceElevated));
+        popup.setBackgroundDrawable(new ColorDrawable(background));
         if (Build.VERSION.SDK_INT >= 21) popup.setElevation(AndroidUtilities.dp(10));
 
         LinearLayout row = null;
@@ -183,7 +201,7 @@ public final class TelePremiumThemeController {
             TextView label = new TextView(context);
             label.setText(shortName(preset.displayName));
             label.setTextSize(9);
-            label.setTextColor(current.textPrimary);
+            label.setTextColor(text);
             label.setGravity(Gravity.CENTER);
             label.setMaxLines(1);
             item.addView(label, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, AndroidUtilities.dp(28)));
@@ -198,7 +216,7 @@ public final class TelePremiumThemeController {
 
         TextView all = new TextView(context);
         all.setText("Все темы ›");
-        all.setTextColor(current.accent);
+        all.setTextColor(accent);
         all.setTextSize(14);
         all.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
         all.setPadding(AndroidUtilities.dp(6), AndroidUtilities.dp(4), AndroidUtilities.dp(6), 0);

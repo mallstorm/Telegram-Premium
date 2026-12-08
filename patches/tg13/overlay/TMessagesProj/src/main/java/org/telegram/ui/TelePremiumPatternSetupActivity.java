@@ -34,7 +34,7 @@ public class TelePremiumPatternSetupActivity extends BaseFragment {
 
     @Override
     public View createView(Context context) {
-        TelePremiumThemePreset theme = TelePremiumThemeController.getCurrent(context);
+        TelePremiumThemePreset theme = TelePremiumThemeController.getPresentation(context);
         actionBar.setBackButtonImage(R.drawable.ic_ab_back);
         actionBar.setTitle(org.telegram.messenger.telepremium.TPStrings.get("TP_L10N_261", org.telegram.messenger.R.string.TP_L10N_261));
         actionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick() {

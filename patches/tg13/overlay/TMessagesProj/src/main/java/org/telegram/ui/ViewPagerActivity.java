@@ -488,7 +488,7 @@ public abstract class ViewPagerActivity extends BaseFragment {
 
         @Override
         protected long getManualScrollDuration() {
-            return 320L;
+            return ViewPagerActivity.this instanceof MainTabsActivity && org.telegram.messenger.telepremium.TelePremiumShell.isPolygon() ? 150L : 320L;
         }
 
         @Override

@@ -53,6 +53,27 @@ public final class VaultLockTree {
         return null;
     }
 
+    /** Strict, rooted destination for new uploads, never a master-key fallback for unknown folders. */
+    public static String requireUploadKeyRef(List<CloudNode> nodes, String parentId) {
+        Map<String, CloudNode> byId = index(nodes);
+        Set<String> seen = new HashSet<>();
+        String nearest = null;
+        for (String id = parentId; id != null && seen.add(id); ) {
+            CloudNode folder = byId.get(id);
+            if (folder == null || folder.type != CloudNode.TYPE_FOLDER
+                    || folder.state != CloudNode.STATE_ACTIVE || folder.lockOff) break;
+            if (nearest == null && folder.lock != null) nearest = folder.id;
+            if ("root".equals(id) && folder.parentId == null) return nearest;
+            id = folder.parentId;
+        }
+        throw new IllegalStateException("Upload folder is unavailable or changing protection");
+    }
+
+    /** A multipart receipt belongs to the exact destination and encryption domain it started in. */
+    public static boolean sameUploadDestination(CloudNode node, String parentId, String keyRef) {
+        return node != null && equal(node.parentId, parentId) && equal(node.keyRef, keyRef);
+    }
+
     /** Lock id that SHOULD encrypt a file placed in {@code parentId}; null means the master key. */
     public static String desiredKeyRef(List<CloudNode> nodes, String parentId) {
         CloudNode root = activeLockRoot(nodes, parentId);
