@@ -278,6 +278,8 @@ import org.telegram.ui.Components.Reactions.ReactionsLayoutInBubble;
 import org.telegram.ui.Components.blur3.BlurredBackgroundDrawableViewFactory;
 import org.telegram.ui.Components.blur3.DownscaleScrollableNoiseSuppressor;
 import org.telegram.ui.Components.blur3.drawable.color.BlurredBackgroundColorProviderThemed;
+import org.telegram.ui.Components.blur3.drawable.color.BlurredBackgroundProvider;
+import org.telegram.ui.Components.blur3.drawable.color.BlurredBackgroundProviderBuilder;
 import org.telegram.ui.Components.blur3.drawable.color.impl.BlurredBackgroundProviderImpl;
 import org.telegram.ui.Components.blur3.source.BlurredBackgroundSourceWrapped;
 import org.telegram.ui.Components.blur3.utils.Blur3Utils;
@@ -2663,11 +2665,52 @@ public class ChatActivity extends BaseFragment implements
     public boolean reversed;
     private long wallpaperRandomSeed;
 
+    private static boolean usesPolygonChrome() {
+        return org.telegram.messenger.telepremium.TelePremiumShell.isPolygon();
+    }
+
+    /** Keep controls opaque and independent of a peer's theme or photo wallpaper. */
+    private static BlurredBackgroundProvider polygonChromeBackground() {
+        return new BlurredBackgroundProviderBuilder(PolygonDesign.PROVIDER)
+            .setBackgroundColor((r, dark) -> PolygonDesign.SURFACE)
+            .setStrokeColorTop(PolygonDesign.LINE, PolygonDesign.LINE)
+            .setStrokeColorBottom(PolygonDesign.LINE, PolygonDesign.LINE)
+            .setShadowColor(0, 0)
+            .setShadowLayer(0, 0, 0)
+            .build();
+    }
+
+    private BlurredBackgroundProvider chatTopPanelBackground(Theme.ResourcesProvider provider) {
+        return usesPolygonChrome() ? polygonChromeBackground() : BlurredBackgroundProviderImpl.topPanelChatActivity(provider);
+    }
+
+    private BlurredBackgroundProvider chatMenuBackground(Theme.ResourcesProvider provider) {
+        return usesPolygonChrome() ? polygonChromeBackground() : BlurredBackgroundProviderImpl.messageMenuBackground(provider);
+    }
+
+    private static Integer polygonChromeColor(int key) {
+        if (!usesPolygonChrome()) return null;
+        if (key == Theme.key_chat_topPanelBackground) return PolygonDesign.SURFACE;
+        if (key == Theme.key_chat_topPanelTitle || key == Theme.key_chat_topPanelLine) return PolygonDesign.ACCENT;
+        if (key == Theme.key_chat_topPanelMessage || key == Theme.key_chat_topPanelClose) return PolygonDesign.SECONDARY;
+        if (key == Theme.key_actionBarActionModeDefaultSelector) return PolygonDesign.color(Theme.key_actionBarDefaultSelector);
+        if (key == Theme.key_actionBarDefault || key == Theme.key_actionBarDefaultTitle
+                || key == Theme.key_actionBarDefaultSubtitle || key == Theme.key_actionBarDefaultIcon
+                || key == Theme.key_actionBarDefaultSelector || key == Theme.key_actionBarDefaultSearch
+                || key == Theme.key_actionBarDefaultSearchPlaceholder
+                || key == Theme.key_actionBarActionModeDefault || key == Theme.key_actionBarActionModeDefaultIcon
+                || key == Theme.key_actionBarDefaultSubmenuBackground || key == Theme.key_actionBarDefaultSubmenuItem
+                || key == Theme.key_actionBarDefaultSubmenuItemIcon || key == Theme.key_actionBarDefaultSubmenuSeparator) {
+            return PolygonDesign.color(key);
+        }
+        return null;
+    }
+
     public ChatActivity(Bundle args) {
         super(args);
 
         navbarContentSourceWallpaper = new BlurredBackgroundSourceWrapped();
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && SharedConfig.chatBlurEnabled()) {
+        if (!usesPolygonChrome() && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && SharedConfig.chatBlurEnabled()) {
             scrollableViewNoiseSuppressor = new DownscaleScrollableNoiseSuppressor();
 
             recommendedAdditionalSizeY = Math.max(0, dp(48) - Math.min(AndroidUtilities.navigationBarHeight, AndroidUtilities.statusBarHeight));
@@ -4350,7 +4393,7 @@ public class ChatActivity extends BaseFragment implements
             headerItem.setSubMenuDelegate(new ActionBarMenuItem.ActionBarSubMenuItemDelegate() {
                 @Override
                 public void onShowSubMenu() {
-                    updateScrimSourceBitmap();
+                    if (!usesPolygonChrome()) updateScrimSourceBitmap();
                 }
 
                 @Override
@@ -4616,15 +4659,18 @@ public class ChatActivity extends BaseFragment implements
         scrimBlur3Factory.setSourceRootView(viewPositionWatcher, parentView);
 
         if (headerItem != null) {
-            headerItem.setBlurredBackgroundFactory(scrimBlur3Factory, BlurredBackgroundProviderImpl.messageMenuBackground(resourceProvider));
+            headerItem.setBlurredBackgroundFactory(scrimBlur3Factory, chatMenuBackground(resourceProvider));
         }
 
         contentView.setOccupyStatusBar(!inBubbleMode && !isInsideContainer && !inPreviewMode);
 
         actionBar.setupGlass(
             glassBackgroundDrawableFactory,
-            BlurredBackgroundProviderImpl.topPanelChatActivity(themeDelegate),
+            chatTopPanelBackground(themeDelegate),
             ChatObject.isForum(currentChat));
+        if (usesPolygonChrome()) {
+            actionBar.setUnifiedToolbar(true);
+        }
 
         if (chatMode == MODE_PINNED) {
             actionBar.setChatAvatarContainer(avatarContainer);
@@ -7604,11 +7650,11 @@ public class ChatActivity extends BaseFragment implements
         }
 
         messagesSearchListContainer = new ChatActivitySearchContainer(context);
-        messagesSearchListContainer.setup(navbarContentDrawableFactory, BlurredBackgroundProviderImpl.topPanelChatActivitySearchListBg(themeDelegate));
+        messagesSearchListContainer.setup(navbarContentDrawableFactory, usesPolygonChrome() ? polygonChromeBackground() : BlurredBackgroundProviderImpl.topPanelChatActivitySearchListBg(themeDelegate));
         messagesSearchListContainer.setVisibility(View.GONE);
         messagesSearchListContainer.setBackground(navbarContentDrawableFactory
             .create(messagesSearchListContainer)
-            .setColorProvider(BlurredBackgroundProviderImpl.topPanelChatActivitySearchListBg(themeDelegate)));
+            .setColorProvider(usesPolygonChrome() ? polygonChromeBackground() : BlurredBackgroundProviderImpl.topPanelChatActivitySearchListBg(themeDelegate)));
         contentView.addView(messagesSearchListContainer, LayoutHelper.createFrameMatchParent());
 
         messagesSearchListView = new RecyclerListView(context, themeDelegate) {
@@ -7833,7 +7879,7 @@ public class ChatActivity extends BaseFragment implements
             hashtagSearchTabs.setTabs(searchViewPager.createTabsView(true, ViewPagerFixed.SELECTOR_TYPE_BUBBLE_STYLE));
             hashtagSearchTabs.setPadding(0, dp(7.66f), 0, dp(7.66f));
             hashtagSearchTabs.setBackground(glassBackgroundDrawableFactory.create(hashtagSearchTabs)
-                .setColorProvider(BlurredBackgroundProviderImpl.topPanelChatActivity(resourceProvider))
+                .setColorProvider(chatTopPanelBackground(resourceProvider))
                 .setRadius(dp(18)).setPadding(dp(7f)));
 
             contentView.addView(hashtagSearchTabs, LayoutHelper.createFrameMarginPx(LayoutHelper.MATCH_PARENT, 50, Gravity.FILL_HORIZONTAL | Gravity.TOP, 0, -dp(5), 0, 0));
@@ -8993,15 +9039,15 @@ public class ChatActivity extends BaseFragment implements
             actionBarSearchTags.setVisibility(View.GONE);
             actionBarSearchTags.setBlurredFactory(
                 glassBackgroundDrawableFactory,
-                BlurredBackgroundProviderImpl.topPanelChatActivityTags(resourceProvider)
+                usesPolygonChrome() ? polygonChromeBackground() : BlurredBackgroundProviderImpl.topPanelChatActivityTags(resourceProvider)
             );
             contentView.addView(actionBarSearchTags, LayoutHelper.createFrameMarginPx(LayoutHelper.MATCH_PARENT, 38, Gravity.FILL_HORIZONTAL | Gravity.TOP, 0, -dp(3), 0, 0));
         }
 
         checkUi_topPanelLayoutWidth();
         topPanelLayout.setBlurredBackground(glassBackgroundDrawableFactory.create(topPanelLayout)
-            .setColorProvider(BlurredBackgroundProviderImpl.topPanelChatActivity(themeDelegate))
-            .setRadius(dp(18))
+            .setColorProvider(chatTopPanelBackground(themeDelegate))
+            .setRadius(dp(usesPolygonChrome() ? 11 : 18))
             .setPadding(dp(7)));
 
         if (chatMode == MODE_SEARCH) {
@@ -10027,8 +10073,8 @@ public class ChatActivity extends BaseFragment implements
             checkUi_topFade();
         });
 
-        topicsTabs.setSideMenuBackgroundDrawable(glassBackgroundDrawableFactory.create(topicsTabs, BlurredBackgroundProviderImpl.topPanelChatActivity(themeDelegate)));
-        topicsTabs.setTopMenuBackgroundDrawable(glassBackgroundDrawableFactory.create(topicsTabs, BlurredBackgroundProviderImpl.topPanelChatActivity(themeDelegate)));
+        topicsTabs.setSideMenuBackgroundDrawable(glassBackgroundDrawableFactory.create(topicsTabs, chatTopPanelBackground(themeDelegate)));
+        topicsTabs.setTopMenuBackgroundDrawable(glassBackgroundDrawableFactory.create(topicsTabs, chatTopPanelBackground(themeDelegate)));
 
         int index = 8;
         topicsTabs.setCurrentTopic(getTopicId());
@@ -31365,10 +31411,10 @@ public class ChatActivity extends BaseFragment implements
             popupLayout.setBackgroundColor(getThemedColor(Theme.key_actionBarDefaultSubmenuBackground));
             MessageSeenView messageSeenView = null;
 
-            updateScrimSourceBitmap();
+            if (!usesPolygonChrome()) updateScrimSourceBitmap();
 
             popupLayout.setBackground(scrimBlur3Factory.create(popupLayout, true)
-                .setColorProvider(BlurredBackgroundProviderImpl.messageMenuBackground(resourceProvider))
+                .setColorProvider(chatMenuBackground(resourceProvider))
                 .setRadius(dp(12))
                 .setPadding(dp(8)));
 
@@ -32412,7 +32458,7 @@ public class ChatActivity extends BaseFragment implements
             } else {
                 final boolean tags = getUserConfig().getClientUserId() == getDialogId();
                 reactionsLayout = new ReactionsContainerLayout(tags ? ReactionsContainerLayout.TYPE_TAGS : ReactionsContainerLayout.TYPE_DEFAULT, ChatActivity.this, contentView.getContext(), currentAccount, getResourceProvider());
-                reactionsLayout.setBackgroundFactory(scrimBlur3Factory, BlurredBackgroundProviderImpl.messageMenuReactionsBackground(resourceProvider));
+                reactionsLayout.setBackgroundFactory(scrimBlur3Factory, usesPolygonChrome() ? polygonChromeBackground() : BlurredBackgroundProviderImpl.messageMenuReactionsBackground(resourceProvider));
                 if (tags) {
                     reactionsLayout.setHint(getUserConfig().isPremium() ? LocaleController.getString(R.string.SavedTagReactionsHint2) : AndroidUtilities.replaceSingleTag(LocaleController.getString(R.string.SavedTagReactionsPremiumHint), Theme.key_windowBackgroundWhiteBlueText2, 0, () -> {
                         closeMenu(false);
@@ -43787,6 +43833,8 @@ public class ChatActivity extends BaseFragment implements
 
         @Override
         public int getColor(int key) {
+            Integer chromeColor = polygonChromeColor(key);
+            if (chromeColor != null) return chromeColor;
             if (animatingColors != null) {
                 int index = animatingColors.indexOfKey(key);
                 if (index >= 0) {
@@ -43820,6 +43868,8 @@ public class ChatActivity extends BaseFragment implements
         }
 
         public int getCurrentColor(int key, boolean ignoreAnimation) {
+            Integer chromeColor = polygonChromeColor(key);
+            if (chromeColor != null) return chromeColor;
             if (usesPolygonSkin()) {
                 return ignoreAnimation ? PolygonDesign.color(key) : getColor(key);
             }
@@ -45722,7 +45772,7 @@ public class ChatActivity extends BaseFragment implements
             scrimPopupContainerLayout.setClipToOutline(true);
             scrimPopupContainerLayout.setOutlineProvider(ViewOutlineProviderImpl.boundsWithPaddingRoundRect(dp(8), dp(12)));
             scrimPopupContainerLayout.setBackground(scrimBlur3Factory.create(scrimPopupContainerLayout, true)
-                .setColorProvider(BlurredBackgroundProviderImpl.scrimMenuBackground(resourceProvider))
+                .setColorProvider(usesPolygonChrome() ? polygonChromeBackground() : BlurredBackgroundProviderImpl.scrimMenuBackground(resourceProvider))
                 .setRadius(dp(12))
                 .setPadding(dp(8))
                 .setHasPadding(true));

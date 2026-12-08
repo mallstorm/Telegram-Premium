@@ -5,14 +5,15 @@ import static org.telegram.messenger.AndroidUtilities.dp;
 import android.graphics.drawable.GradientDrawable;
 import android.util.SparseIntArray;
 import org.telegram.messenger.telepremium.TPStrings;
-import org.telegram.messenger.telepremium.TelePremiumShell;
-import org.telegram.ui.ActionBar.BaseFragment;
 
 import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.R;
 import org.telegram.ui.ActionBar.Theme;
+import org.telegram.ui.ActionBar.ThemeColors;
 
-/** Screen-scoped Polygon tokens. Never installs a global theme. Cloud uses the same tokens only in its view layer. */
+import java.util.Map;
+
+/** Shared UI tokens for the Polygon shell and its generated Android palette. */
 public final class PolygonDesign {
     static final int BASE = 0xff10151b;
     static final int SURFACE = 0xff1b242e;
@@ -31,34 +32,11 @@ public final class PolygonDesign {
     public static final int STORY_CONTROL = 0xb3212d36;
     public static final int STORY_TOUCH = 0x55ffffff;
 
-    /** No app-wide Theme mutation. Explicit per-chat providers and Cloud-owned pages stay untouched. */
-    public static void installFor(BaseFragment fragment) {
-        if (!TelePremiumShell.isPolygon() || fragment.getResourceProvider() != null) return;
-        if (fragment instanceof DialogsActivity || fragment instanceof MainTabsActivity
-                || fragment instanceof SettingsActivity || fragment instanceof ContactsActivity
-                || fragment instanceof CallLogActivity || fragment instanceof TopicsFragment
-                || fragment instanceof ProfileActivity || fragment instanceof GroupCreateActivity
-                || fragment instanceof ChatUsersActivity || fragment instanceof ChatEditActivity
-                || fragment instanceof UserInfoActivity || fragment instanceof PrivacySettingsActivity
-                || fragment instanceof NotificationsSettingsActivity || fragment instanceof DataSettingsActivity
-                || fragment instanceof FiltersSetupActivity || fragment instanceof SessionsActivity
-                || fragment instanceof LanguageSelectActivity || fragment instanceof TelePremiumInterfaceModeActivity
-                || fragment instanceof TelePremiumCenterActivity || fragment instanceof TelePremiumAppearanceActivity
-                || fragment instanceof TelePremiumAccountCenterActivity || fragment instanceof TelePremiumDownloadsActivity
-                || fragment instanceof TelePremiumNetworkCenterActivity || fragment instanceof TelePremiumNetworkProfileActivity
-                || fragment instanceof TelePremiumAiActivity || fragment instanceof TelePremiumAnalyzerActivity
-                || fragment instanceof TelePremiumOverviewActivity || fragment instanceof TelePremiumFolderLockSettingsActivity
-                || fragment instanceof TelePremiumFolderLockActivity || fragment instanceof TelePremiumChatWallpapersActivity
-                || fragment instanceof TelePremiumSessionBackupActivity || fragment instanceof TelePremiumGhostActivity
-                || fragment instanceof TelePremiumXrayProfilesActivity || fragment instanceof ThemeActivity
-                || fragment instanceof TelePremiumCloudActivity || fragment instanceof TelePremiumCloudSpecialActivity
-                || fragment instanceof TelePremiumCloudSecurityActivity || fragment instanceof TelePremiumCloudFolderPickerActivity
-                || fragment instanceof TelePremiumCloudUnlockActivity || fragment instanceof TelePremiumCloudDiagnosticsActivity
-                || fragment instanceof TelePremiumFileCenterActivity || fragment instanceof TelePremiumServiceActivity
-                || fragment instanceof CacheControlActivity || fragment instanceof ProxySettingsActivity
-                || fragment instanceof LiteModeSettingsActivity || fragment instanceof NotificationsCustomSettingsActivity
-                || fragment instanceof InviteContactsActivity || fragment instanceof ContactAddActivity) {
-            fragment.setResourceProvider(PROVIDER);
+    /** Shared by screens with their own providers and older widgets that only use Theme.getColor. */
+    public static void writeThemeColors(Map<String, Integer> out) {
+        for (int i = 0; i < COLORS.size(); i++) {
+            String key = ThemeColors.getStringName(COLORS.keyAt(i));
+            if (key != null) out.put(key, COLORS.valueAt(i));
         }
     }
 
@@ -130,6 +108,17 @@ public final class PolygonDesign {
         colors(SURFACE, Theme.key_graySection, Theme.key_windowBackgroundUnchecked, Theme.key_windowBackgroundGrayShadow);
         colors(SECONDARY, Theme.key_graySectionText);
         colors(PINNED, Theme.key_windowBackgroundChecked);
+        colors(SURFACE, Theme.key_chat_topPanelBackground, Theme.key_actionBarActionModeDefaultTop,
+                Theme.key_dialogSearchBackground, Theme.key_undo_background);
+        colors(PRIMARY, Theme.key_chat_topPanelTitle, Theme.key_dialogSearchText,
+                Theme.key_dialogTextBlack, Theme.key_checkboxSquareCheck);
+        colors(SECONDARY, Theme.key_chat_topPanelMessage, Theme.key_chat_topPanelClose, Theme.key_dialogTextGray,
+                Theme.key_dialogSearchHint, Theme.key_actionBarTabUnactiveText, Theme.key_dialogSearchIcon);
+        colors(ACCENT, Theme.key_chat_topPanelLine, Theme.key_windowBackgroundWhiteValueText,
+                Theme.key_windowBackgroundWhiteInputFieldActivated, Theme.key_dialogTextBlue,
+                Theme.key_dialogTextBlue2, Theme.key_progressCircle, Theme.key_dialogIcon,
+                Theme.key_chat_messageLinkIn, Theme.key_chat_messageLinkOut, Theme.key_chat_outSentCheck);
+        colors(BUTTON, Theme.key_checkboxSquareBackground, Theme.key_checkbox);
         colors(0xffff9aa4, Theme.key_text_RedBold);
     }
 

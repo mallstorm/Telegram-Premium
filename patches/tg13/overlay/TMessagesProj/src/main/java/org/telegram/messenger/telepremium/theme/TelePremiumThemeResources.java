@@ -3,13 +3,26 @@ package org.telegram.messenger.telepremium.theme;
 import android.content.Context;
 import android.graphics.Color;
 
+import org.telegram.ui.PolygonDesign;
+
 import java.util.LinkedHashMap;
 import java.util.Map;
 
 public final class TelePremiumThemeResources {
     private TelePremiumThemeResources() {}
 
+    static final TelePremiumThemePreset POLYGON = new TelePremiumThemePreset(
+            "polygon", "Polygon Core", true, 0xff10151b, 0xff1b242e, 0xff23313d, 0xff1b242e,
+            0xff1b242e, 0xff9fe2d0, 0xff34746b, 0xfff2f5fa, 0xffbac6d2, 0xfff2f5fa,
+            0xffbac6d2, 0xff3c4c5b, 0xff273b45, 0xff222c37, 0xff1f4d48, 0xff38675e,
+            0xff2b665d, 0xff243441, 0xff243441, 0xff10151b, 0xff10151b, "graphite", 0);
+
     public static String buildAttheme(Context context, TelePremiumThemePreset p) {
+        return buildAttheme(context, p, false);
+    }
+
+    static String buildAttheme(Context context, TelePremiumThemePreset p, boolean polygon) {
+        if (polygon) p = POLYGON;
         LinkedHashMap<String, Integer> c = new LinkedHashMap<>();
         // Dark presets start from Telegram's complete night palette: keys a preset does not set
         // (popup menus, sheets, pickers, story UI…) must not fall back to the light defaults —
@@ -185,6 +198,8 @@ public final class TelePremiumThemeResources {
         c.put("progressCircle", shellAccent);
         c.put("featuredStickers_addButton", shellAccent);
         c.put("featuredStickers_buttonText", contrastOn(shellAccent));
+
+        if (polygon) PolygonDesign.writeThemeColors(c);
 
         StringBuilder out = new StringBuilder(4600);
         for (Map.Entry<String, Integer> e : c.entrySet()) {

@@ -10,6 +10,7 @@ import android.view.View;
 import android.view.ViewParent;
 
 import org.telegram.messenger.AndroidUtilities;
+import org.telegram.messenger.telepremium.TelePremiumShell;
 import org.telegram.messenger.telepremium.theme.TelePremiumThemeController;
 import org.telegram.messenger.telepremium.theme.TelePremiumThemePreset;
 
@@ -38,10 +39,12 @@ public final class TelePremiumPatternView extends View {
     private boolean tracking;
     private boolean error;
     private final TelePremiumThemePreset theme;
+    private final boolean polygon;
 
     public TelePremiumPatternView(Context context) {
         super(context);
-        theme = TelePremiumThemeController.getCurrent(context);
+        theme = TelePremiumThemeController.getPresentation(context);
+        polygon = TelePremiumShell.isPolygon();
         setFocusable(true);
         setClickable(true);
         setContentDescription("Графический ключ. Девять точек");
@@ -74,7 +77,7 @@ public final class TelePremiumPatternView extends View {
     protected void onSizeChanged(int w, int h, int oldw, int oldh) {
         // Keep the grid visually compact even when the host gives us a larger panel.
         float side = Math.min(w, h);
-        float inset = Math.max(AndroidUtilities.dp(24), side * 0.115f);
+        float inset = Math.max(AndroidUtilities.dp(24), side * (polygon ? 0.075f : 0.115f));
         float usable = Math.max(AndroidUtilities.dp(150), side - inset * 2f);
         cellWidth = usable / 3f;
         cellHeight = usable / 3f;
@@ -92,10 +95,10 @@ public final class TelePremiumPatternView extends View {
     @Override
     protected void onDraw(Canvas canvas) {
         super.onDraw(canvas);
-        int active = error ? 0xffd94b55 : theme.accent;
+        int active = error ? (polygon ? 0xffff9aa4 : 0xffd94b55) : theme.accent;
         int passive = theme.iconSecondary;
         float selectedOuter = AndroidUtilities.dp(8.5f);
-        float dotRadius = AndroidUtilities.dp(3.6f);
+        float dotRadius = AndroidUtilities.dp(polygon ? 3 : 3.6f);
 
         if (!selected.isEmpty()) {
             path.reset();

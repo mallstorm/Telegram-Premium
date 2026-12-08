@@ -1632,6 +1632,28 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
 
     private void updateStoriesViewAlpha(float alpha) {
         final float factorSearch = Utilities.clamp(searchAnimationProgress * 2, 1f, 0f);
+        if (isPolygonHome()) {
+            // Polygon has one persistent title. The native stories recycler stays a separate row;
+            // its compact avatars and auto-generated title never enter the brand toolbar.
+            final int rowHeight = dp(DialogStoriesCell.HEIGHT_IN_DP);
+            final float rowY = Math.max(-rowHeight, scrollYOffset) + storiesYOffset + storiesOverscroll / 2f;
+            final float headerAlpha = (1f - progressToActionMode) * (1f - factorSearch);
+            final float visibleRow = Utilities.clamp(1f + rowY / rowHeight, 1f, 0f);
+            final float rowAlpha = (hasStories || animateToHasStories)
+                    ? headerAlpha * alpha * progressToDialogStoriesCell * visibleRow : 0f;
+            dialogStoriesCell.setProgressToCollapse(0f, false);
+            if (dialogStoriesCell.getTranslationY() != rowY) dialogStoriesCell.setTranslationY(rowY);
+            dialogStoriesCell.setClipTop((int) Math.ceil(Math.max(0f, -rowY)));
+            if (dialogStoriesCell.getAlpha() != rowAlpha) dialogStoriesCell.setAlpha(rowAlpha);
+            final int storyAccessibility = rowAlpha > .01f ? View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
+                    : View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS;
+            if (dialogStoriesCell.getImportantForAccessibility() != storyAccessibility) {
+                dialogStoriesCell.setImportantForAccessibility(storyAccessibility);
+            }
+            updatePolygonBrandVisibility(actionBar.getTitlesContainer(), headerAlpha);
+            updatePolygonBrandVisibility(actionBar.getAdditionalSubTitleOverlayContainer(), headerAlpha);
+            return;
+        }
         float storyStripAlpha = 1f;
         if (classicDrawerAction != null) {
             // Telegram 13 collapses stories into avatars over the old 11.x
@@ -1707,6 +1729,12 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             actionBar.getAdditionalSubTitleOverlayContainer().setAlpha(titleAlpha);
             actionBar.getAdditionalSubTitleOverlayContainer().setVisibility(titleAlpha > 0 ? View.VISIBLE : View.INVISIBLE);
         }
+    }
+
+    private static void updatePolygonBrandVisibility(View view, float alpha) {
+        if (view.getAlpha() != alpha) view.setAlpha(alpha);
+        final int visibility = alpha > 0f ? View.VISIBLE : View.INVISIBLE;
+        if (view.getVisibility() != visibility) view.setVisibility(visibility);
     }
 
     public static float viewOffset = 0.0f;
@@ -5465,6 +5493,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
 
             @Override
             public boolean dispatchTouchEvent(MotionEvent ev) {
+                if (isPolygonHome() && ev.getActionMasked() == MotionEvent.ACTION_DOWN
+                        && (getAlpha() <= .01f || ev.getY() < -getTranslationY())) return false;
                 return !actionBar.isActionModeShowed() && super.dispatchTouchEvent(ev);
             }
         };
@@ -13081,7 +13111,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         animateToHasStories = newVisibility;
 
         if (newVisibility) {
-            dialogStoriesCell.setProgressToCollapse(1f, false);
+            dialogStoriesCell.setProgressToCollapse(isPolygonHome() ? 0f : 1f, false);
         }
         if (animated && !isInPreviewMode()) {
             dialogStoriesCell.setVisibility(View.VISIBLE);
@@ -13941,6 +13971,15 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             io.show();
             io.setTranslationY(-dp(64));
             return;
+        }
+
+        if (isPolygonHome() && getMessagesController().storiesEnabled()) {
+            if (hasStories) {
+                io.add(R.drawable.outline_fab_story_24, getString(R.string.FilterStories), () -> scrollToTop(true, true));
+            } else if (hasOnlySlefStories) {
+                io.add(R.drawable.outline_fab_story_24, getString(R.string.ProfileMyStories), dialogStoriesCell::openSelfStories);
+            }
+            io.add(R.drawable.outline_fab_story_24, getString(R.string.RecorderNewStory), this::openStoriesRecorder);
         }
 
         // No day/night switch here: the app has TelePremium presets only (see TelePremiumThemeController).

@@ -48,7 +48,7 @@ public class TelePremiumCloudSecurityActivity extends BaseFragment {
     @Override
     public View createView(Context context) {
         this.context = context;
-        theme = TelePremiumThemeController.getCurrent(context);
+        theme = TelePremiumThemeController.getPresentation(context);
         actionBar.setBackButtonImage(R.drawable.ic_ab_back);
         actionBar.setTitle(org.telegram.messenger.telepremium.TPStrings.get("TP_L10N_054", org.telegram.messenger.R.string.TP_L10N_054));
         actionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick() {

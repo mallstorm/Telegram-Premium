@@ -11,6 +11,8 @@ import android.view.Gravity;
 import android.view.View;
 import android.widget.EditText;
 import android.widget.LinearLayout;
+import android.widget.ImageView;
+import org.telegram.messenger.telepremium.TelePremiumShell;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
@@ -41,6 +43,7 @@ public class TelePremiumFolderLockActivity extends BaseFragment {
     private VaultSecretPolicy.Kind kind = VaultSecretPolicy.Kind.PASSWORD;
     private TelePremiumThemePreset theme;
     private Context context;
+    private boolean polygon;
     private LinearLayout form;
     private TextView status;
     private EditText input, confirm;
@@ -63,7 +66,8 @@ public class TelePremiumFolderLockActivity extends BaseFragment {
 
     @Override public View createView(Context context) {
         this.context = context;
-        theme = TelePremiumThemeController.getCurrent(context);
+        polygon = TelePremiumShell.isPolygon();
+        theme = TelePremiumThemeController.getPresentation(context);
         CloudNode f = folder();
         if (f == null) { AndroidUtilities.runOnUIThread(this::finishFragment); return fragmentView = new View(context); }
         if (mode == MODE_UNLOCK) kind = VaultFolderLocks.kindHint(f.id);
@@ -102,10 +106,19 @@ public class TelePremiumFolderLockActivity extends BaseFragment {
         form.removeAllViews();
         CloudNode f = folder();
         if (f == null) return;
+        if (polygon) {
+            ImageView mark = new ImageView(context);
+            mark.setImageResource(R.drawable.msg_secret);
+            mark.setColorFilter(PolygonDesign.ACCENT);
+            mark.setScaleType(ImageView.ScaleType.CENTER);
+            mark.setBackground(PolygonDesign.gloss(0xff283b48, PolygonDesign.SURFACE, 13));
+            form.addView(mark, new LinearLayout.LayoutParams(dp(50), dp(50)));
+        } else {
         TextView lock = text("🔒", 34, Color.WHITE, false);
         lock.setGravity(Gravity.CENTER);
         lock.setBackground(round(theme.accent, 36));
         form.addView(lock, new LinearLayout.LayoutParams(dp(72), dp(72)));
+        }
         TextView name = text(f.name, 20, theme.textPrimary, true);
         name.setGravity(Gravity.CENTER); name.setPadding(0, dp(14), 0, dp(4)); name.setSingleLine(true);
         form.addView(name, new LinearLayout.LayoutParams(-1, -2));
@@ -120,7 +133,7 @@ public class TelePremiumFolderLockActivity extends BaseFragment {
         addChip(chips, "PIN", VaultSecretPolicy.Kind.PIN);
         addChip(chips, "Пароль", VaultSecretPolicy.Kind.PASSWORD);
         addChip(chips, "Графический ключ", VaultSecretPolicy.Kind.PATTERN);
-        form.addView(chips, new LinearLayout.LayoutParams(-1, dp(44)));
+        form.addView(chips, new LinearLayout.LayoutParams(-1, polygon ? -2 : dp(44)));
 
         status = text("", 13, theme.textSecondary, false);
         status.setGravity(Gravity.CENTER); status.setPadding(0, dp(10), 0, dp(10));
@@ -129,7 +142,9 @@ public class TelePremiumFolderLockActivity extends BaseFragment {
         if (kind == VaultSecretPolicy.Kind.PATTERN) {
             pattern = new TelePremiumPatternView(context);
             pattern.setListener(this::onPattern);
-            LinearLayout.LayoutParams pp = new LinearLayout.LayoutParams(dp(260), dp(260));
+            if (polygon) pattern.setBackground(PolygonDesign.panel(PolygonDesign.SURFACE, 16, PolygonDesign.LINE));
+            int side = polygon ? Math.min(260, Math.max(160, context.getResources().getConfiguration().screenWidthDp - 48)) : 260;
+            LinearLayout.LayoutParams pp = new LinearLayout.LayoutParams(dp(side), dp(side));
             pp.topMargin = dp(10);
             form.addView(pattern, pp);
             status.setText(mode == MODE_UNLOCK ? "Нарисуйте графический ключ" : "Нарисуйте новый ключ (минимум 5 точек)");
@@ -141,7 +156,7 @@ public class TelePremiumFolderLockActivity extends BaseFragment {
             form.addView(input, fieldParams());
             if (mode != MODE_UNLOCK) { confirm = field("Повторите", pin); form.addView(confirm, fieldParams()); } else confirm = null;
             form.addView(status, new LinearLayout.LayoutParams(-1, -2));
-            TextView go = text(mode == MODE_UNLOCK ? "Открыть" : mode == MODE_PROTECT ? "Включить защиту" : "Сменить секрет", 16, Color.WHITE, true);
+            TextView go = text(mode == MODE_UNLOCK ? "Открыть" : mode == MODE_PROTECT ? "Включить защиту" : "Сменить секрет", 16, polygon ? PolygonDesign.BASE : Color.WHITE, true);
             go.setGravity(Gravity.CENTER); go.setBackground(round(theme.accent, 14));
             go.setOnClickListener(v -> submitText());
             form.addView(go, new LinearLayout.LayoutParams(-1, dp(52)));
@@ -171,17 +186,25 @@ public class TelePremiumFolderLockActivity extends BaseFragment {
     }
 
     private void addChip(LinearLayout row, String label, VaultSecretPolicy.Kind k) {
-        TextView c = text(label, 13, k == kind ? Color.WHITE : theme.textPrimary, k == kind);
+        TextView c = text(label, 13, k == kind ? (polygon ? PolygonDesign.BASE : Color.WHITE) : theme.textPrimary, k == kind);
         c.setGravity(Gravity.CENTER); c.setPadding(dp(12), 0, dp(12), 0);
-        c.setBackground(round(k == kind ? theme.accent : theme.surfaceElevated, 18));
+        c.setBackground(polygon ? PolygonDesign.row(k == kind ? PolygonDesign.ACCENT : theme.surfaceElevated, 10)
+                : round(k == kind ? theme.accent : theme.surfaceElevated, 18));
+        if (polygon) {
+            c.setMinHeight(dp(48));
+            c.setPadding(dp(6), dp(6), dp(6), dp(6));
+            c.setSelected(k == kind);
+        }
         c.setOnClickListener(v -> { if (!busy && kind != k) { kind = k; render(); } });
-        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-2, dp(36)); p.setMargins(dp(4), 0, dp(4), 0);
+        LinearLayout.LayoutParams p = polygon ? new LinearLayout.LayoutParams(0, -2, k == VaultSecretPolicy.Kind.PATTERN ? 1.55f : 1f)
+                : new LinearLayout.LayoutParams(-2, dp(36));
+        p.setMargins(dp(polygon ? 2 : 4), 0, dp(polygon ? 2 : 4), 0);
         row.addView(c, p);
     }
 
     private void setStatus(String s, boolean error) {
         if (status == null) return;
-        status.setText(s); status.setTextColor(error ? 0xffd0443e : theme.textSecondary);
+        status.setText(s); status.setTextColor(error ? (polygon ? 0xffff9aa4 : 0xffd0443e) : theme.textSecondary);
     }
 
     private void updateLockout() {

@@ -41,7 +41,7 @@ public class TelePremiumFolderLockSettingsActivity extends BaseFragment {
 
     @Override public View createView(Context context) {
         this.context = context;
-        theme = TelePremiumThemeController.getCurrent(context);
+        theme = TelePremiumThemeController.getPresentation(context);
         actionBar.setBackButtonImage(R.drawable.ic_ab_back);
         actionBar.setTitle("Защита папок");
         actionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick() {

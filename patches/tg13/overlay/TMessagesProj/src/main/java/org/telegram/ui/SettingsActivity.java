@@ -232,6 +232,14 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         super.clearViews();
     }
 
+    private static boolean isPolygonSettings() {
+        return org.telegram.messenger.telepremium.TelePremiumShell.isPolygon();
+    }
+
+    private int settingsContentTop(int statusBarHeight) {
+        return statusBarHeight + dp(12) + (isPolygonSettings() ? ActionBar.getCurrentActionBarHeight() : 0);
+    }
+
     @Override
     public View createView(Context context) {
         contentView = new SizeNotifierFrameLayout(context) {
@@ -364,8 +372,9 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         listView = new UniversalRecyclerView(this, this::fillItems, this::onClick, this::onLongClick);
         listView.adapter.setApplyBackground(false);
         listView.setSections();
-        listView.setPadding(0, AndroidUtilities.statusBarHeight + dp(12), 0, AndroidUtilities.navigationBarHeight + additionNavigationBarHeight);
-        listView.setClipToPadding(false);
+        listView.setPadding(0, settingsContentTop(AndroidUtilities.statusBarHeight), 0, AndroidUtilities.navigationBarHeight + additionNavigationBarHeight);
+        listView.setClipToPadding(isPolygonSettings());
+        if (isPolygonSettings()) listView.setItemAnimator(null);
         listView.addOnScrollListener(new RecyclerView.OnScrollListener() {
             @Override
             public void onScrolled(@NonNull RecyclerView recyclerView, int dx, int dy) {
@@ -392,7 +401,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
                 AndroidUtilities.rectTmp2.set(0, 0, getMeasuredWidth(), top);
                 blurScrimPaint.setColor(Theme.getColor(Theme.key_actionBarDefault, resourceProvider));
                 contentView.drawBlurRect(canvas, 0, AndroidUtilities.rectTmp2, blurScrimPaint, true);
-                if (getParentLayout() != null) {
+                if (!isPolygonSettings() && getParentLayout() != null) {
                     getParentLayout().drawHeaderShadow(canvas, top);
                 }
             }
@@ -595,7 +604,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
     }
     private void updateActionBarVisible(boolean force, boolean animated) {
         final boolean visible;
-        if (searchItem.isSearchFieldVisible2()) {
+        if (isPolygonSettings() || searchItem.isSearchFieldVisible2()) {
             visible = true;
         } else if (listView.getChildCount() > 0) {
             final View firstChild = listView.getChildAt(0);
@@ -640,7 +649,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
     private ArrayList<Integer> accountNumbers = new ArrayList<>();
     private void fillItems(ArrayList<UItem> items, UniversalAdapter adapter) {
         if (searchItem.isSearchFieldVisible2()) {
-            items.add(UItem.asSpace(ActionBar.getCurrentActionBarHeight()));
+            if (!isPolygonSettings()) items.add(UItem.asSpace(ActionBar.getCurrentActionBarHeight()));
             search.fillItems(items);
             return;
         }
@@ -721,24 +730,36 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         }
 
         final boolean polygon = org.telegram.messenger.telepremium.TelePremiumShell.isPolygon();
+        if (polygon) {
+            items.add(UItem.asHeader(org.telegram.messenger.telepremium.TPStrings.isRussian() ? "Профиль и безопасность" : "Profile and security"));
+        }
         if (polygon && hasMainTabs) {
-            items.add(UItem.asHeader(PolygonDesign.BRAND));
             items.add(SettingCell.Factory.of(TP_ITEM_POLYGON_PROFILE, PolygonDesign.SURFACE, PolygonDesign.BASE,
                     R.drawable.settings_account, getString(R.string.MyProfile)));
         }
         items.add(SettingCell.Factory.of(1, IconBackgroundColors.BLUE.top, IconBackgroundColors.BLUE.bottom, R.drawable.settings_account, getString(R.string.SettingsAccount), getString(R.string.SettingsAccountInfo)));
-        items.add(SettingCell.Factory.of(2, IconBackgroundColors.ORANGE.top, IconBackgroundColors.ORANGE.bottom, R.drawable.settings_chat, getString(R.string.SettingsChat), getString(R.string.SettingsChatInfo)));
+        if (!polygon) {
+            items.add(SettingCell.Factory.of(2, IconBackgroundColors.ORANGE.top, IconBackgroundColors.ORANGE.bottom, R.drawable.settings_chat, getString(R.string.SettingsChat), getString(R.string.SettingsChatInfo)));
+        }
         items.add(SettingCell.Factory.of(3, IconBackgroundColors.GREEN.top, IconBackgroundColors.GREEN.bottom, R.drawable.settings_privacy, getString(R.string.SettingsPrivacySecurity), getString(R.string.SettingsPrivacySecurityInfo)));
+        if (polygon) {
+            items.add(SettingCell.Factory.of(8, IconBackgroundColors.CYAN.top, IconBackgroundColors.CYAN.bottom, R.drawable.settings_devices, getString(R.string.SettingsDevices), getString(R.string.SettingsDevicesInfo)));
+            items.add(UItem.asShadow(null));
+            items.add(UItem.asHeader(org.telegram.messenger.telepremium.TPStrings.isRussian() ? "Общение и приложение" : "Messaging and app"));
+            items.add(SettingCell.Factory.of(2, IconBackgroundColors.ORANGE.top, IconBackgroundColors.ORANGE.bottom, R.drawable.settings_chat, getString(R.string.SettingsChat), getString(R.string.SettingsChatInfo)));
+        }
         items.add(SettingCell.Factory.of(5, IconBackgroundColors.RED.top, IconBackgroundColors.RED.bottom, R.drawable.settings_sounds, getString(R.string.SettingsNotifications), getString(R.string.SettingsNotificationsInfo)));
         items.add(SettingCell.Factory.of(6, IconBackgroundColors.BLUE_DEEP.top, IconBackgroundColors.BLUE_DEEP.bottom, R.drawable.settings_data, getString(R.string.SettingsData), getString(R.string.SettingsDataInfo)));
         items.add(SettingCell.Factory.of(7, IconBackgroundColors.BLUE_ALT.top, IconBackgroundColors.BLUE_ALT.bottom, R.drawable.settings_folders, getString(R.string.SettingsFolders), getString(R.string.SettingsFoldersInfo)));
-        items.add(SettingCell.Factory.of(8, IconBackgroundColors.CYAN.top, IconBackgroundColors.CYAN.bottom, R.drawable.settings_devices, getString(R.string.SettingsDevices), getString(R.string.SettingsDevicesInfo)));
+        if (!polygon) {
+            items.add(SettingCell.Factory.of(8, IconBackgroundColors.CYAN.top, IconBackgroundColors.CYAN.bottom, R.drawable.settings_devices, getString(R.string.SettingsDevices), getString(R.string.SettingsDevicesInfo)));
+        }
         items.add(SettingCell.Factory.of(9, IconBackgroundColors.ORANGE_DEEP.top, IconBackgroundColors.ORANGE_DEEP.bottom, R.drawable.settings_power, getString(R.string.SettingsPowerSaving), getString(R.string.SettingsPowerSavingInfo)));
         items.add(SettingCell.Factory.of(10, IconBackgroundColors.PURPLE.top, IconBackgroundColors.PURPLE.bottom, R.drawable.settings_language, getString(R.string.SettingsLanguage), LocaleController.getCurrentLanguageName()));
 
         // TelePremium entry points (Telegram 13 has no side drawer any more).
         items.add(UItem.asShadow(null));
-        items.add(UItem.asHeader(polygon ? PolygonDesign.BRAND : org.telegram.messenger.telepremium.TPStrings.get("TP_SettingsSection", org.telegram.messenger.R.string.TP_SettingsSection)));
+        items.add(UItem.asHeader(polygon ? (org.telegram.messenger.telepremium.TPStrings.isRussian() ? "Инструменты Polygon" : "Polygon tools") : org.telegram.messenger.telepremium.TPStrings.get("TP_SettingsSection", org.telegram.messenger.R.string.TP_SettingsSection)));
         items.add(SettingCell.Factory.of(TP_ITEM_CENTER, 0xFF14B8A6, 0xFF0E8F84, R.drawable.tp_ic_tune, polygon ? PolygonDesign.centerTitle() : org.telegram.messenger.telepremium.TPStrings.get("TP_SettingsCenter", org.telegram.messenger.R.string.TP_SettingsCenter), org.telegram.messenger.telepremium.TPStrings.get("TP_SettingsCenterInfo", org.telegram.messenger.R.string.TP_SettingsCenterInfo)));
         items.add(SettingCell.Factory.of(TP_ITEM_CLOUD, IconBackgroundColors.BLUE.top, IconBackgroundColors.BLUE.bottom, R.drawable.tp_ic_cloud, org.telegram.messenger.telepremium.TPStrings.get("TP_SettingsCloud", org.telegram.messenger.R.string.TP_SettingsCloud), org.telegram.messenger.telepremium.TPStrings.get("TP_SettingsCloudInfo", org.telegram.messenger.R.string.TP_SettingsCloudInfo)));
         items.add(SettingCell.Factory.of(TP_ITEM_MEDIA, IconBackgroundColors.RED.top, IconBackgroundColors.RED.bottom, R.drawable.tp_ic_music, org.telegram.messenger.telepremium.TPStrings.get("TP_SettingsMedia", org.telegram.messenger.R.string.TP_SettingsMedia), org.telegram.messenger.telepremium.TPStrings.get("TP_SettingsMediaInfo", org.telegram.messenger.R.string.TP_SettingsMediaInfo)));
@@ -1065,7 +1086,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         final Insets systemInsets = AndroidUtilities.getDefaultWindowInsets(insets, false);
         navigationBarHeight = systemInsets.bottom;
         final int statusBarHeight = systemInsets.top;
-        listView.setPadding(0, statusBarHeight + dp(12), 0, navigationBarHeight + additionNavigationBarHeight);
+        listView.setPadding(0, settingsContentTop(statusBarHeight), 0, navigationBarHeight + additionNavigationBarHeight);
         return WindowInsetsCompat.CONSUMED;
     }
 
@@ -1288,6 +1309,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
                 addView(textLayout, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1, Gravity.CENTER_VERTICAL | Gravity.FILL_HORIZONTAL,  mini ? 12 : 18, 0, 20, 0));
                 addView(valueView, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_VERTICAL, 0, 0, 20, 0));
             }
+            if (isPolygonSettings() && !mini) setPadding(0, dp(6), 0, dp(6));
             updateColors();
         }
 
@@ -1312,7 +1334,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             titleView.setTranslationX(icon == 0 ? dp(2) : 0);
             subtitleView.setTranslationX(icon == 0 ? dp(2) : 0);
 
-            if (resourcesProvider == PolygonDesign.PROVIDER && hasBackground) {
+            if (isPolygonSettings() && hasBackground) {
                 iconBackground.setColor(0xff2c3e4b, 0xff202b35);
             } else {
                 iconBackground.setColor(iconColorTop, iconColorBottom);
@@ -1332,6 +1354,15 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
 
         @Override
         protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+            if (isPolygonSettings() && !mini) {
+                // Respect Android font scaling; compact normal rows without clipping translations.
+                int width = MeasureSpec.makeMeasureSpec(MeasureSpec.getSize(widthMeasureSpec), MeasureSpec.EXACTLY);
+                super.onMeasure(width, MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
+                if (getMeasuredHeight() < dp(twoLines ? 54 : 48)) {
+                    super.onMeasure(width, MeasureSpec.makeMeasureSpec(dp(twoLines ? 54 : 48), MeasureSpec.EXACTLY));
+                }
+                return;
+            }
             super.onMeasure(
                 MeasureSpec.makeMeasureSpec(MeasureSpec.getSize(widthMeasureSpec), MeasureSpec.EXACTLY),
                 MeasureSpec.makeMeasureSpec(dp(mini ? 44 : twoLines ? 60 : 50), MeasureSpec.EXACTLY)
